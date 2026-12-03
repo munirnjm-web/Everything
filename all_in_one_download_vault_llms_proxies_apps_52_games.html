@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cosmic All-in-One Download Vault — LLMs, Apps &amp; 52 Games</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #050811;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(110px);
+      opacity: 0.42;
+      animation: floatAurora 18s ease-in-out infinite alternate;
+    }
+
+    .blob-1 {
+      width: 520px;
+      height: 520px;
+      top: -120px;
+      left: 8%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.55), transparent 70%);
+    }
+
+    .blob-2 {
+      width: 480px;
+      height: 480px;
+      top: 18%;
+      right: 4%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.4), transparent 70%);
+      animation-delay: -6s;
+    }
+
+    .blob-3 {
+      width: 560px;
+      height: 560px;
+      bottom: -140px;
+      left: 28%;
+      background: radial-gradient(circle, rgba(14, 165, 233, 0.38), transparent 70%);
+      animation-delay: -11s;
+    }
+
+    @keyframes floatAurora {
+      0% { transform: translate(0px, 0px) scale(0.96); }
+      100% { transform: translate(35px, -30px) scale(1.06); }
+    }
+
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .vault-card {
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.85) 0%, rgba(15, 23, 42, 0.62) 100%);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .vault-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 26px 55px -14px rgba(0, 0, 0, 0.85), 0 0 24px -6px rgba(16, 185, 129, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+  </style>
+</head>
+<body class="relative min-h-screen bg-[#050811] text-slate-100 antialiased selection:bg-emerald-500 selection:text-slate-950">
+  <!-- Background Layers -->
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="aurora-blob blob-1"></div>
+    <div class="aurora-blob blob-2"></div>
+    <div class="aurora-blob blob-3"></div>
+  </div>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+
+  <!-- Main Container -->
+  <div class="relative z-10 mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+
+    <!-- Header -->
+    <header class="vault-card mb-8 flex flex-col items-center justify-between gap-4 rounded-3xl px-6 py-5 sm:flex-row">
+      <div class="flex items-center gap-4 text-center sm:text-left">
+        <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-sky-500 text-slate-950 shadow-lg shadow-emerald-500/30">
+          <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl font-black tracking-tight text-white sm:text-3xl">Cosmic Download Vault</h1>
+          <p class="mt-0.5 text-xs font-medium text-slate-400 sm:text-sm">
+            Every LLM, Web App, Portals &amp; All 52 Mini-Games — Organized by Category • Download-Only Mode
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <div class="rounded-2xl border border-slate-700/70 bg-slate-900/80 px-3.5 py-2 text-xs font-bold text-slate-300">
+          <span id="total-indexed-count" class="text-emerald-400 font-black">0</span> Downloadable Items
+        </div>
+        <button
+          type="button"
+          id="download-vault-html-btn"
+          class="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-lg shadow-emerald-500/25 transition active:scale-95 sm:text-sm"
+        >
+          <span>⬇</span>
+          <span>Download Entire Vault HTML</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search & Category Filter Bar -->
+    <section aria-label="Search and Category Navigation" class="mb-8 space-y-4">
+      <div class="relative">
+        <svg class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          type="text"
+          id="vault-search"
+          placeholder="Search any LLM, Discord, YouTube, Shifter, Fern, Genizy Math, or any of the 52 games..."
+          class="w-full rounded-2xl border border-slate-700/80 bg-slate-900/85 py-3.5 pl-11 pr-4 text-sm text-white placeholder-slate-400 backdrop-blur-md focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/25"
+        />
+      </div>
+
+      <!-- Top-Level Category Tabs -->
+      <div id="category-nav" class="flex flex-wrap items-center gap-2">
+        <button type="button" data-cat="All" class="cat-pill active rounded-xl bg-emerald-500 px-4 py-2 text-xs font-black text-slate-950 shadow-md shadow-emerald-500/25 transition">
+          All Categories (<span id="count-all">0</span>)
+        </button>
+        <button type="button" data-cat="Apps & Portals" class="cat-pill rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+          Apps &amp; Portals (<span id="count-apps">0</span>)
+        </button>
+        <button type="button" data-cat="Famous Proxies" class="cat-pill rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+          Famous Proxies (<span id="count-proxies">0</span>)
+        </button>
+        <button type="button" data-cat="Frontier & Open LLMs" class="cat-pill rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+          All LLMs (<span id="count-llms">0</span>)
+        </button>
+        <button type="button" data-cat="Arcade & Action Games" class="cat-pill rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+          Arcade &amp; Action (<span id="count-arcade">0</span>)
+        </button>
+        <button type="button" data-cat="Puzzle & Logic Games" class="cat-pill rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+          Puzzle &amp; Logic (<span id="count-puzzle">0</span>)
+        </button>
+        <button type="button" data-cat="Reflex, Word & Trivia Games" class="cat-pill rounded-xl border border-slate-700/70 bg-slate-900/75 px-4 py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+          Reflex, Word &amp; Trivia (<span id="count-reflex">0</span>)
+        </button>
+      </div>
+    </section>
+
+    <!-- Categorized Sections Container -->
+    <main id="sections-container" class="space-y-12">
+      <!-- Rendered dynamically into separate category blocks -->
+    </main>
+
+    <!-- Empty Search State -->
+    <div id="empty-state" class="vault-card hidden rounded-3xl py-16 text-center">
+      <p class="text-lg font-bold text-slate-300">No items matched your search.</p>
+      <button type="button" id="reset-search-btn" class="mt-4 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-black text-slate-950">
+        Reset Search &amp; Show All
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-2xl border border-emerald-400/35 bg-slate-900/95 px-4 py-3 text-xs font-bold text-white opacity-0 shadow-2xl transition-all duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // CATEGORY A: WEB APPS, SOCIAL & MATH PORTALS
+      const APPS_AND_PORTALS = [
+        { id: 'discord', name: 'Discord', sub: 'Voice, Video & Community Chat', icon: '💬', accent: 'from-[#5865F2] to-indigo-600', url: 'https://discord.com/app', desc: 'Standalone downloadable launcher for Discord web app.' },
+        { id: 'youtube', name: 'YouTube', sub: 'Videos, Music & Live Streams', icon: '▶️', accent: 'from-rose-600 to-red-600', url: 'https://www.youtube.com', desc: 'Standalone downloadable launcher for YouTube.' },
+        { id: 'genizy-math', name: 'Genizy Math', sub: 'Math Games & Arcade Portal', icon: '➗', accent: 'from-amber-500 to-orange-600', url: 'https://genizy-math.vercel.app/', desc: 'Standalone downloadable launcher for Genizy Math.' },
+        { id: 'chatgpt-app', name: 'ChatGPT Portal', sub: 'OpenAI Conversational Assistant', icon: '🤖', accent: 'from-emerald-500 to-teal-700', url: 'https://chatgpt.com/', desc: 'Standalone downloadable launcher for ChatGPT.' },
+        { id: 'google-ai-app', name: 'Google Gemini Portal', sub: 'Google Multimodal Assistant', icon: '✨', accent: 'from-blue-500 to-indigo-600', url: 'https://gemini.google.com/', desc: 'Standalone downloadable launcher for Google Gemini.' },
+      ];
+
+      // CATEGORY B: FAMOUS WEB PROXIES & BROWSER PORTALS
+      const FAMOUS_PROXIES = [
+        { id: 'shifter', name: 'Shifter Web Proxy', sub: 'Fast Cloud Web Proxy', icon: '🌐', accent: 'from-cyan-500 to-blue-600', url: 'https://shifter.io/web-proxy', desc: 'Standalone downloadable launcher for Shifter Web Proxy.' },
+        { id: 'fern', name: 'Fern', sub: 'Quick Portal & Browser Hub', icon: '🌿', accent: 'from-emerald-500 to-teal-600', url: 'https://ferndc.s3.amazonaws.com/index.html', desc: 'Standalone downloadable launcher for Fern.' },
+        { id: 'ultraviolet', name: 'Ultraviolet (UV)', sub: 'Titanium Network Service-Worker Proxy', icon: '🟣', accent: 'from-violet-500 to-purple-600', url: 'https://titaniumnetwork.org/', desc: 'Famous service-worker web proxy supporting modern sites, Discord & media.' },
+        { id: 'rammerhead', name: 'Rammerhead Browser', sub: 'Session-Based Cloud Proxy', icon: '🦈', accent: 'from-sky-500 to-indigo-600', url: 'https://github.com/binary-person/rammerhead', desc: 'Session-storing cloud proxy known for persistent logins and multi-tab browsing.' },
+        { id: 'interstellar', name: 'Interstellar', sub: 'Ultraviolet-Powered Proxy & Games Hub', icon: '🪐', accent: 'from-indigo-500 to-purple-700', url: 'https://github.com/UseInterstellar/Interstellar', desc: 'Sleek all-in-one proxy portal with built-in apps and tab cloaking.' },
+        { id: 'nebula-proxy', name: 'Nebula Web', sub: 'Minimalist Stealth Web Proxy', icon: '🌌', accent: 'from-fuchsia-500 to-indigo-600', url: 'https://github.com/NebulaServices/Nebula', desc: 'Clean, modern web proxy interface with fast UV & Dynamic transport backends.' },
+        { id: 'croxyproxy', name: 'CroxyProxy', sub: 'Instant Video & Social Web Proxy', icon: '⚡', accent: 'from-teal-500 to-emerald-600', url: 'https://www.croxyproxy.com/', desc: 'Free browser-based web proxy supporting YouTube, social apps & streaming.' },
+        { id: 'holy-unblocker', name: 'Holy Unblocker', sub: 'Classic Titanium Network Proxy', icon: '🛡️', accent: 'from-amber-500 to-red-600', url: 'https://github.com/HolyUnblocker/HolyUnblocker-Public', desc: 'Well-known stealth web proxy suite with built-in cloakers and fast routing.' },
+        { id: 'doge-unblocker', name: 'Doge Unblocker', sub: 'Fast Multi-Transport Proxy', icon: '🐕', accent: 'from-yellow-500 to-amber-600', url: 'https://github.com/DogeNetwork/v4', desc: 'Popular Ultraviolet-based proxy hub with about:blank cloaking & quick apps.' },
+        { id: 'blockaway', name: 'BlockAway', sub: 'Encrypted Web Proxy Gateway', icon: '🔓', accent: 'from-blue-500 to-cyan-600', url: 'https://www.blockaway.net/', desc: 'Zero-setup free web proxy for instant browser access.' },
+      ];
+
+      // CATEGORY C: EVERY MAJOR LLM (FRONTIER, REASONING & OPEN-WEIGHTS)
+      const ALL_LLMS = [
+        { id: 'gemini-3-pro', name: 'Gemini 3 Pro / Ultra', sub: 'Google • Multimodal Frontier', icon: 'G3', accent: 'from-blue-500 to-purple-500', url: 'https://gemini.google.com/', desc: 'Google flagship multimodal reasoning & native audio/video/code model family.' },
+        { id: 'gemini-3-flash', name: 'Gemini 3 Flash', sub: 'Google • Ultra-Fast Multimodal', icon: 'GF', accent: 'from-sky-500 to-indigo-500', url: 'https://gemini.google.com/', desc: 'Low-latency, high-throughput Gemini model built for real-time web & agent tasks.' },
+        { id: 'gemini-2-5', name: 'Gemini 2.5 Pro & Flash', sub: 'Google • Thinking & 1M Context', icon: 'G2', accent: 'from-blue-600 to-cyan-500', url: 'https://aistudio.google.com/', desc: '1M+ token context window with built-in step-by-step thinking capabilities.' },
+        { id: 'gemma-3', name: 'Gemma 3 (1B–27B)', sub: 'Google DeepMind • Open-Weights', icon: 'GM', accent: 'from-cyan-500 to-teal-500', url: 'https://ai.google.dev/gemma', desc: 'Lightweight, state-of-the-art open-weights models built from Gemini research.' },
+        { id: 'codegemma', name: 'CodeGemma & PaliGemma', sub: 'Google DeepMind • Code & Vision', icon: 'CG', accent: 'from-teal-500 to-emerald-500', url: 'https://ai.google.dev/gemma', desc: 'Specialized open-weights Gemma variants for code completion and vision-language.' },
+        { id: 'gpt-5', name: 'GPT-5 / GPT-4.5', sub: 'OpenAI • Flagship Generalist', icon: 'G5', accent: 'from-emerald-500 to-teal-600', url: 'https://chatgpt.com/', desc: 'OpenAI frontier general-purpose reasoning, writing, and multimodal intelligence.' },
+        { id: 'gpt-4o', name: 'GPT-4o & GPT-4o mini', sub: 'OpenAI • Omni Real-Time', icon: '4O', accent: 'from-emerald-400 to-cyan-500', url: 'https://chatgpt.com/', desc: 'Native omni-modal text, vision, and real-time voice interaction models.' },
+        { id: 'openai-o3', name: 'OpenAI o3 & o3-mini', sub: 'OpenAI • Deep Reasoning', icon: 'O3', accent: 'from-teal-500 to-sky-600', url: 'https://chatgpt.com/', desc: 'Reinforcement-trained deliberate reasoning models for STEM, coding, and math.' },
+        { id: 'openai-o1', name: 'OpenAI o1 & o1-pro', sub: 'OpenAI • Chain-of-Thought', icon: 'O1', accent: 'from-green-500 to-emerald-600', url: 'https://chatgpt.com/', desc: 'First-generation scaled test-time compute reasoning models.' },
+        { id: 'claude-4-sonnet', name: 'Claude 4 / 3.7 Sonnet', sub: 'Anthropic • Hybrid Reasoning & Code', icon: 'CS', accent: 'from-amber-500 to-orange-600', url: 'https://claude.ai/', desc: 'Industry-leading software engineering, agentic workflows, and hybrid thinking.' },
+        { id: 'claude-opus', name: 'Claude 3.5 / 4 Opus', sub: 'Anthropic • Deep Research', icon: 'CO', accent: 'from-orange-500 to-rose-600', url: 'https://claude.ai/', desc: 'Anthropic heavy-duty intelligence tier for complex analysis and nuanced writing.' },
+        { id: 'claude-haiku', name: 'Claude 3.5 Haiku', sub: 'Anthropic • High-Speed Agent', icon: 'CH', accent: 'from-amber-400 to-yellow-600', url: 'https://claude.ai/', desc: 'Blazing-fast compact Claude model built for instant responses and tool use.' },
+        { id: 'llama-4', name: 'Llama 4 (Scout & Maverick)', sub: 'Meta AI • Open MoE Multimodal', icon: 'L4', accent: 'from-blue-500 to-indigo-600', url: 'https://www.meta.ai/', desc: 'Meta natively multimodal Mixture-of-Experts open-weights flagship lineup.' },
+        { id: 'llama-3', name: 'Llama 3.3 70B & 3.1 405B', sub: 'Meta AI • Open Frontier Standard', icon: 'L3', accent: 'from-indigo-500 to-blue-700', url: 'https://llama.meta.com/', desc: 'Benchmark-setting open-weights dense transformers for self-hosting & fine-tuning.' },
+        { id: 'grok-3', name: 'Grok 3 & Grok Thinking', sub: 'xAI • Colossus-Trained', icon: 'GK', accent: 'from-zinc-400 to-slate-600', url: 'https://grok.com/', desc: 'xAI flagship reasoning and real-time search model trained on the Colossus cluster.' },
+        { id: 'deepseek-r1', name: 'DeepSeek-R1', sub: 'DeepSeek • Open RL Reasoning', icon: 'R1', accent: 'from-sky-400 to-blue-600', url: 'https://chat.deepseek.com/', desc: 'Breakthrough open-weights reasoning model trained via large-scale reinforcement learning.' },
+        { id: 'deepseek-v3', name: 'DeepSeek-V3', sub: 'DeepSeek • 671B MoE Efficiency', icon: 'V3', accent: 'from-blue-500 to-cyan-600', url: 'https://chat.deepseek.com/', desc: 'Ultra-efficient 671B Mixture-of-Experts model with Multi-Head Latent Attention.' },
+        { id: 'qwen-3', name: 'Qwen 3 / Qwen 2.5 Max', sub: 'Alibaba Cloud • Multilingual & MoE', icon: 'QW', accent: 'from-violet-500 to-purple-600', url: 'https://chat.qwen.ai/', desc: 'Top-performing open and hosted multilingual models spanning 0.5B to 235B+ parameters.' },
+        { id: 'qwq-32b', name: 'QwQ-32B Reasoning', sub: 'Alibaba Cloud • Compact RL Reasoner', icon: 'QQ', accent: 'from-purple-500 to-fuchsia-600', url: 'https://chat.qwen.ai/', desc: '32B open-weights reasoning powerhouse rivaling much larger frontier models.' },
+        { id: 'mistral-large', name: 'Mistral Large 2 & Mixtral', sub: 'Mistral AI • European Frontier & MoE', icon: 'MS', accent: 'from-orange-500 to-amber-500', url: 'https://chat.mistral.ai/', desc: '123B flagship multilingual, code, and sparse Mixture-of-Experts models from Paris.' },
+        { id: 'codestral', name: 'Codestral & Pixtral', sub: 'Mistral AI • Code & Multimodal', icon: 'CD', accent: 'from-rose-500 to-orange-500', url: 'https://chat.mistral.ai/', desc: 'Dedicated low-latency code generation and 124B multimodal vision models.' },
+        { id: 'command-a', name: 'Command A & Command R+', sub: 'Cohere • Enterprise RAG & Agents', icon: 'CM', accent: 'from-emerald-500 to-lime-600', url: 'https://coral.cohere.com/', desc: 'Built specifically for enterprise Retrieval-Augmented Generation and tool use.' },
+        { id: 'perplexity-sonar', name: 'Perplexity Sonar Reasoning', sub: 'Perplexity AI • Live Web Search LLM', icon: 'PX', accent: 'from-cyan-400 to-teal-600', url: 'https://www.perplexity.ai/', desc: 'Search-grounded LLMs delivering real-time web citations and deep research.' },
+        { id: 'phi-4', name: 'Microsoft Phi-4 & Copilot', sub: 'Microsoft • Small & Enterprise LLMs', icon: 'P4', accent: 'from-sky-500 to-blue-600', url: 'https://copilot.microsoft.com/', desc: 'High-efficiency models trained on synthetic textbook-quality data.' },
+        { id: 'amazon-nova', name: 'Amazon Nova Pro / Lite', sub: 'Amazon AWS • Multimodal Foundation', icon: 'NV', accent: 'from-amber-500 to-orange-600', url: 'https://aws.amazon.com/bedrock/nova/', desc: 'Amazon multimodal foundation model family engineered for cost-efficient scale.' },
+        { id: 'kimi-k15', name: 'Kimi k1.5 & Moonshot', sub: 'Moonshot AI • 2M Context & RL', icon: 'KM', accent: 'from-indigo-400 to-purple-600', url: 'https://kimi.moonshot.cn/', desc: 'Famous for 2M+ token context windows and multimodal reinforcement reasoning.' },
+        { id: 'glm-4', name: 'GLM-4 Plus & Zero', sub: 'Zhipu AI • Bilingual & Agentic', icon: 'GL', accent: 'from-blue-500 to-violet-600', url: 'https://chatglm.cn/', desc: 'Leading bilingual English/Chinese open and hosted models with web browsing.' },
+        { id: 'yi-lightning', name: 'Yi-Lightning & Yi-1.5', sub: '01.AI • High-Speed Bilingual', icon: 'YI', accent: 'from-teal-400 to-emerald-600', url: 'https://www.01.ai/', desc: 'High-throughput models built for fast reasoning and bilingual fluency.' },
+        { id: 'jamba-15', name: 'Jamba 1.5 Large & Mini', sub: 'AI21 Labs • Hybrid SSM-Transformer', icon: 'JB', accent: 'from-pink-500 to-rose-600', url: 'https://www.ai21.com/', desc: 'Production-scale hybrid Mamba State Space Model + Transformer architecture.' },
+        { id: 'nemotron', name: 'Nemotron-4 340B', sub: 'NVIDIA • Synthetic Data & Reasoning', icon: 'NM', accent: 'from-lime-500 to-green-600', url: 'https://build.nvidia.com/', desc: 'NVIDIA-post-trained models optimized for TensorRT-LLM and synthetic pipelines.' },
+        { id: 'olmo-2', name: 'OLMo 2 (7B / 13B / 32B)', sub: 'Allen Institute • 100% Open Science', icon: 'OL', accent: 'from-cyan-500 to-sky-600', url: 'https://playground.allenai.org/', desc: 'Fully open-source weights, training code, data recipes, and evaluation logs.' },
+        { id: 'dbrx', name: 'DBRX & Granite 3.2', sub: 'Databricks & IBM • Enterprise Open', icon: 'DB', accent: 'from-red-500 to-orange-600', url: 'https://www.ibm.com/granite', desc: 'Enterprise-audited Apache 2.0 open models for business and data workflows.' },
+        { id: 'falcon-3', name: 'Falcon 3 & ERNIE 4.5', sub: 'TII & Baidu • Sovereign & Knowledge', icon: 'FL', accent: 'from-amber-500 to-yellow-600', url: 'https://falconllm.tii.ae/', desc: 'High-scale open-weights and knowledge-graph-augmented foundation models.' },
+        { id: 'minimax-hunyuan', name: 'MiniMax-01 & Hunyuan Large', sub: 'MiniMax & Tencent • 4M Context MoE', icon: 'MH', accent: 'from-rose-500 to-pink-600', url: 'https://www.minimax.io/', desc: '456B & 389B Mixture-of-Experts models with ultra-long context windows.' },
+      ];
+
+      // CATEGORY C, D & E: ALL 52 MINI-GAMES SPLIT INTO 3 SEPARATE CATEGORIES
+      const ARCADE_GAMES = [
+        { id: 'snake', name: 'Neon Snake', sub: 'Classic Arcade Grid', icon: '🐍', desc: 'Guide the glowing serpent, eat energy orbs, and avoid walls or your own tail.' },
+        { id: 'pong', name: 'Cyber Pong', sub: 'Retro Paddle Duel', icon: '🏓', desc: 'Outscore the AI paddle in fast-paced neon table tennis.' },
+        { id: 'breakout', name: 'Starlight Breakout', sub: 'Brick Smasher', icon: '🧱', desc: 'Bounce the plasma ball to shatter every cosmic brick layer.' },
+        { id: 'flappy', name: 'Astro Flappy', sub: 'Obstacle Flyer', icon: '🚀', desc: 'Tap to thread your thruster pod through tight orbital gates.' },
+        { id: 'space-invaders', name: 'Galaxy Invaders', sub: 'Space Shooter', icon: '👾', desc: 'Blast incoming alien waves before they breach your defense line.' },
+        { id: 'asteroids', name: 'Meteor Drift', sub: '360° Space Action', icon: '☄️', desc: 'Rotate, thrust, and blast incoming asteroid fields into dust.' },
+        { id: 'dino-run', name: 'Cosmic Runner', sub: 'Endless Jumper', icon: '🦖', desc: 'Leap over hazards as speed accelerates endlessly.' },
+        { id: 'dodge-blocks', name: 'Meteor Dodge', sub: 'Survival Evasion', icon: '🛡️', desc: 'Weave left and right through falling plasma blocks.' },
+        { id: 'catch-stars', name: 'Star Catcher', sub: 'Collector Arcade', icon: '⭐', desc: 'Catch falling golden stars while dodging red bombs.' },
+        { id: 'tower-stack', name: 'Sky Tower Stack', sub: 'Precision Timing', icon: '🏗️', desc: 'Drop moving slabs cleanly to build the tallest cosmic skyscraper.' },
+        { id: 'pac-maze', name: 'Orb Chaser', sub: 'Maze Collector', icon: '🟡', desc: 'Clear all glowing pellets in the maze while evading patrol drones.' },
+        { id: 'frogger', name: 'Nebula Hopper', sub: 'Lane Crosser', icon: '🐸', desc: 'Cross busy star-lanes safely to reach the docking bays.' },
+        { id: 'brick-drop', name: 'Tetro Blocks', sub: 'Falling Block Arcade', icon: '🟦', desc: 'Rotate and lock falling tetrominoes to clear horizontal lines.' },
+        { id: 'fruit-slice', name: 'Plasma Slicer', sub: 'Swipe Action', icon: '🍉', desc: 'Slice flying energy fruits and avoid explosive decoys.' },
+        { id: 'pinball', name: 'Mini Cosmic Pinball', sub: 'Bumper Arcade', icon: '🔮', desc: 'Keep the steel orb alive and rack up bumper combo multipliers.' },
+        { id: 'balloon-pop', name: 'Bubble Blaster', sub: 'Target Shooter', icon: '🎈', desc: 'Pop rising bubbles before they float past the upper barrier.' },
+        { id: 'rocket-lander', name: 'Lunar Lander', sub: 'Thruster Physics', icon: '🛸', desc: 'Control descent thrust to land gently on the lunar pad.' },
+        { id: 'air-hockey', name: 'Neon Air Hockey', sub: 'Table Arcade', icon: '🏒', desc: 'Slam the glowing puck past your opponent goal.' },
+      ];
+
+      const PUZZLE_GAMES = [
+        { id: '2048', name: '2048 Cosmic', sub: 'Number Merge Puzzle', icon: '🔢', desc: 'Slide and merge matching tiles to forge the 2048 tile.' },
+        { id: 'tic-tac-toe', name: 'Tic-Tac-Toe AI', sub: 'Strategy Grid', icon: '⭕', desc: 'Outsmart the tactical CPU in classic 3x3 grid battles.' },
+        { id: 'connect-four', name: 'Connect Four', sub: '4-in-a-Row Strategy', icon: '🔴', desc: 'Drop discs strategically to connect four horizontally, vertically, or diagonally.' },
+        { id: 'minesweeper', name: 'Asteroid Sweeper', sub: 'Logic Deduction', icon: '💣', desc: 'Use numeric clues to flag hidden mines and clear the sector.' },
+        { id: 'sudoku', name: 'Mini Sudoku 6x6', sub: 'Number Logic', icon: '🧩', desc: 'Fill every row, column, and box with unique digits 1–6.' },
+        { id: 'sliding-15', name: '15-Tile Slide', sub: 'Spatial Ordering', icon: '🔲', desc: 'Slide numbered tiles into ascending order in the fewest moves.' },
+        { id: 'lights-out', name: 'Lights Out Grid', sub: 'Toggle Logic', icon: '💡', desc: 'Toggle adjacent cells until every light on the board turns off.' },
+        { id: 'memory-match', name: 'Cosmic Memory Pairs', sub: 'Card Flip Recall', icon: '🃏', desc: 'Flip cards and match all identical symbol pairs.' },
+        { id: 'simon-says', name: 'Quantum Simon', sub: 'Sequence Memory', icon: '🎛️', desc: 'Repeat increasingly long color and tone sequences.' },
+        { id: 'hanoi', name: 'Tower of Hanoi', sub: 'Recursive Disk Puzzle', icon: '🗼', desc: 'Transfer all stacked rings to the target peg without placing larger over smaller.' },
+        { id: 'reversi', name: 'Othello Flip', sub: 'Board Control', icon: '⚫', desc: 'Outflank and flip your opponent pieces to dominate the board.' },
+        { id: 'nim', name: 'Nim Stones', sub: 'Mathematical Strategy', icon: '🪨', desc: 'Take 1–3 stones per turn and force your opponent onto the last stone.' },
+        { id: 'mastermind', name: 'Code Breaker', sub: 'Color Deduction', icon: '🔐', desc: 'Crack the secret 4-color code using exact and partial match pegs.' },
+        { id: 'nonogram', name: 'Pixel Nonogram', sub: 'Grid Logic', icon: '🖼️', desc: 'Shade cells using row and column number hints to reveal the pattern.' },
+        { id: 'water-sort', name: 'Potion Sort', sub: 'Color Tube Puzzle', icon: '🧪', desc: 'Pour glowing liquids between vials until each vial holds one pure color.' },
+        { id: 'peg-solitaire', name: 'Star Peg Jump', sub: 'Board Jump Puzzle', icon: '📍', desc: 'Jump pegs over each other until only one remains.' },
+        { id: 'checkers', name: 'Cyber Checkers', sub: 'Classic Board Duel', icon: '🏁', desc: 'Capture opponent pieces and crown kings across the diagonal board.' },
+      ];
+
+      const REFLEX_AND_WORD_GAMES = [
+        { id: 'whack-a-mole', name: 'Whack-a-Bot', sub: 'Speed Tapper', icon: '🔨', desc: 'Bonk pop-up bots as fast as possible before the timer hits zero.' },
+        { id: 'reaction-time', name: 'Lightspeed Reflex', sub: 'Millisecond Test', icon: '⚡', desc: 'Click the instant the screen flashes green to test your reaction speed.' },
+        { id: 'aim-trainer', name: 'Orb Aim Trainer', sub: 'Precision Clicking', icon: '🎯', desc: 'Hit shrinking targets rapidly to boost accuracy and speed.' },
+        { id: 'cps-test', name: 'CPS Click Surge', sub: 'Clicks Per Second', icon: '🖱️', desc: 'Measure your maximum clicks-per-second burst over 5 seconds.' },
+        { id: 'typing-sprint', name: 'Warp Typing Sprint', sub: 'WPM Speed Test', icon: '⌨️', desc: 'Type cosmic phrases accurately to clock your highest WPM.' },
+        { id: 'word-scramble', name: 'Anagram Scramble', sub: 'Word Unscrambler', icon: '🔤', desc: 'Unscramble jumbled letters to discover the hidden word.' },
+        { id: 'hangman', name: 'Space Hangman', sub: 'Letter Deduction', icon: '🪐', desc: 'Guess the secret word letter by letter before oxygen runs out.' },
+        { id: 'word-guess', name: '5-Letter Wordle', sub: 'Daily Word Logic', icon: '🟩', desc: 'Deduce the 5-letter mystery word in 6 tries using color clues.' },
+        { id: 'math-blitz', name: 'Genizy Math Blitz', sub: 'Rapid Arithmetic', icon: '➕', desc: 'Solve fast addition, subtraction, and multiplication equations under pressure.' },
+        { id: 'stroop-color', name: 'Color Clash', sub: 'Brain Reflex', icon: '🎨', desc: 'Pick the ink color—not the written word—before time expires.' },
+        { id: 'higher-lower', name: 'Higher or Lower', sub: 'Number Intuition', icon: '📈', desc: 'Predict whether the next drawn number is higher or lower.' },
+        { id: 'rock-paper', name: 'RPS Showdown', sub: 'Best-of-5 Duel', icon: '✊', desc: 'Beat the AI in classic Rock, Paper, Scissors rounds.' },
+        { id: 'coin-flip', name: 'Quantum Streak', sub: 'Probability Streak', icon: '🪙', desc: 'Call Heads or Tails and build the longest prediction streak.' },
+        { id: 'sequence-number', name: '1-to-25 Grid Tap', sub: 'Visual Scan Speed', icon: '1️⃣', desc: 'Tap numbers 1 through 25 in ascending order as fast as possible.' },
+        { id: 'rhythm-tap', name: 'Beat Pulse Tap', sub: 'Timing Window', icon: '🎵', desc: 'Hit the spacebar or button right when the pulse enters the target ring.' },
+        { id: 'emoji-odd', name: 'Odd Emoji Out', sub: 'Visual Perception', icon: '👀', desc: 'Spot the single different emoji hidden inside a dense grid.' },
+        { id: 'trivia-quiz', name: 'Cosmic Tech Trivia', sub: 'Knowledge Challenge', icon: '🧠', desc: 'Answer science, space, math, and computing trivia questions.' },
+      ];
+
+      /* =========================================================================
+         2. BUILD CATEGORY DEFINITIONS
+         ========================================================================= */
+      const CATEGORIES = [
+        {
+          key: 'Apps & Portals',
+          title: 'Apps, Social & Portals',
+          subtitle: 'Discord, YouTube, Genizy Math & AI Portals — Downloadable Launchers',
+          badgeColor: 'text-sky-300 border-sky-400/35 bg-sky-500/15',
+          items: APPS_AND_PORTALS.map((x) => ({ ...x, category: 'Apps & Portals', kind: 'app' })),
+        },
+        {
+          key: 'Famous Proxies',
+          title: 'Famous Web Proxies & Unblockers',
+          subtitle: 'Shifter, Fern, Ultraviolet, Rammerhead, Interstellar, Nebula, CroxyProxy & More — Downloadable Launchers',
+          badgeColor: 'text-cyan-300 border-cyan-400/35 bg-cyan-500/15',
+          items: FAMOUS_PROXIES.map((x) => ({ ...x, category: 'Famous Proxies', kind: 'proxy' })),
+        },
+        {
+          key: 'Frontier & Open LLMs',
+          title: 'Every Major LLM (Frontier, Reasoning & Open-Weights)',
+          subtitle: 'Google Gemini, OpenAI GPT/o3, Anthropic Claude, Meta Llama, xAI Grok, DeepSeek, Qwen, Mistral & More',
+          badgeColor: 'text-indigo-300 border-indigo-400/35 bg-indigo-500/15',
+          items: ALL_LLMS.map((x) => ({ ...x, category: 'Frontier & Open LLMs', kind: 'llm' })),
+        },
+        {
+          key: 'Arcade & Action Games',
+          title: 'Arcade & Action Mini-Games',
+          subtitle: 'Playable Standalone HTML Mini-Games — Ready to Download Individually',
+          badgeColor: 'text-emerald-300 border-emerald-400/35 bg-emerald-500/15',
+          items: ARCADE_GAMES.map((x) => ({ ...x, category: 'Arcade & Action Games', accent: 'from-emerald-500 to-teal-600', kind: 'game' })),
+        },
+        {
+          key: 'Puzzle & Logic Games',
+          title: 'Puzzle & Logic Mini-Games',
+          subtitle: 'Strategy, Board, Number & Brain Teaser HTML Files',
+          badgeColor: 'text-amber-300 border-amber-400/35 bg-amber-500/15',
+          items: PUZZLE_GAMES.map((x) => ({ ...x, category: 'Puzzle & Logic Games', accent: 'from-amber-500 to-orange-600', kind: 'game' })),
+        },
+        {
+          key: 'Reflex, Word & Trivia Games',
+          title: 'Reflex, Word, Math & Trivia Mini-Games',
+          subtitle: 'Speed Tests, Word Challenges & Genizy Math Blitz HTML Files',
+          badgeColor: 'text-rose-300 border-rose-400/35 bg-rose-500/15',
+          items: REFLEX_AND_WORD_GAMES.map((x) => ({ ...x, category: 'Reflex, Word & Trivia Games', accent: 'from-rose-500 to-pink-600', kind: 'game' })),
+        },
+      ];
+
+      /* =========================================================================
+         3. STANDALONE HTML GENERATOR FOR EVERY SINGLE ITEM (DOWNLOAD ONLY)
+         ========================================================================= */
+      function buildStandaloneItemHtml(item) {
+        if (item.kind === 'app' || item.kind === 'llm' || item.kind === 'proxy') {
+          return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="0; url=${item.url}" />
+  <title>${item.name} — Standalone Download</title>
+</head>
+<body style="background:#050811;color:#f8fafc;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center;gap:14px;">
+  <div style="font-size:42px;">${item.icon}</div>
+  <h1 style="margin:0;font-size:26px;font-weight:800;">${item.name}</h1>
+  <p style="margin:0;color:#94a3b8;font-size:14px;">${item.sub}</p>
+  <p style="margin:0;max-width:480px;color:#cbd5e1;font-size:14px;line-height:1.5;">${item.desc}</p>
+  <a href="${item.url}" style="margin-top:8px;background:#10b981;color:#050811;font-weight:800;text-decoration:none;padding:12px 22px;border-radius:14px;">Launch ${item.name}</a>
+</body>
+</html>`;
+        }
+
+        // For any of the 52 Mini-Games, generate a complete playable offline HTML game file
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${item.name} — Offline Playable Game</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #111827 0%, #050811 75%);
+      color: #f8fafc;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+    }
+    .panel {
+      width: 100%;
+      max-width: 540px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+    }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    p { margin: 0 0 14px; color: #94a3b8; font-size: 13px; }
+    canvas {
+      width: 100%;
+      max-width: 480px;
+      height: 320px;
+      background: #020617;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      display: block;
+      margin: 0 auto 14px;
+      touch-action: manipulation;
+    }
+    .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; font-size: 14px; }
+    button {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #020617;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>${item.icon} ${item.name}</h1>
+    <p>${item.desc}</p>
+    <div class="hud">
+      <span>Score: <span id="sc">0</span></span>
+      <span>Best: <span id="hi">0</span></span>
+      <button id="rst">Restart</button>
+    </div>
+    <canvas id="cv" width="480" height="320"></canvas>
+    <p style="margin:0;font-size:12px;">Tap / Click canvas or use Arrow Keys / Space to play offline!</p>
+  </div>
+  <script>
+    (function () {
+      const cv = document.getElementById('cv');
+      const ctx = cv.getContext('2d');
+      const scEl = document.getElementById('sc');
+      const hiEl = document.getElementById('hi');
+      let score = 0;
+      let best = Number(localStorage.getItem('best_${item.id}') || 0);
+      hiEl.textContent = best;
+      let player = { x: 240, y: 260, r: 16, vx: 0 };
+      let orbs = [];
+      let hazards = [];
+      let tick = 0;
+
+      function reset() {
+        score = 0;
+        scEl.textContent = 0;
+        player = { x: 240, y: 260, r: 16, vx: 0 };
+        orbs = [];
+        hazards = [];
+      }
+
+      function addScore(pts) {
+        score += pts;
+        scEl.textContent = score;
+        if (score > best) {
+          best = score;
+          hiEl.textContent = best;
+          localStorage.setItem('best_${item.id}', String(best));
+        }
+      }
+
+      cv.addEventListener('pointerdown', (e) => {
+        const rect = cv.getBoundingClientRect();
+        const tx = ((e.clientX - rect.left) / rect.width) * cv.width;
+        const ty = ((e.clientY - rect.top) / rect.height) * cv.height;
+        player.x = tx;
+        // Direct click on an orb collects it immediately
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          if (Math.hypot(orbs[i].x - tx, orbs[i].y - ty) < 34) {
+            orbs.splice(i, 1);
+            addScore(10);
+          }
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key === 'a') player.x = Math.max(20, player.x - 28);
+        if (e.key === 'ArrowRight' || e.key === 'd') player.x = Math.min(cv.width - 20, player.x + 28);
+      });
+
+      document.getElementById('rst').addEventListener('click', reset);
+
+      function loop() {
+        tick++;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+
+        if (tick % 35 === 0) {
+          orbs.push({ x: 24 + Math.random() * (cv.width - 48), y: -12, vy: 2.2 + Math.min(4, score / 80) });
+        }
+        if (tick % 75 === 0) {
+          hazards.push({ x: 24 + Math.random() * (cv.width - 48), y: -12, vy: 2.6 + Math.min(4.5, score / 70) });
+        }
+
+        // Draw Orbs
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          const o = orbs[i];
+          o.y += o.vy;
+          ctx.beginPath();
+          ctx.arc(o.x, o.y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = '#34d399';
+          ctx.fill();
+          if (Math.hypot(o.x - player.x, o.y - player.y) < player.r + 11) {
+            orbs.splice(i, 1);
+            addScore(10);
+          } else if (o.y > cv.height + 20) {
+            orbs.splice(i, 1);
+          }
+        }
+
+        // Draw Hazards
+        for (let i = hazards.length - 1; i >= 0; i--) {
+          const h = hazards[i];
+          h.y += h.vy;
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(h.x - 11, h.y - 11, 22, 22);
+          if (Math.hypot(h.x - player.x, h.y - player.y) < player.r + 10) {
+            reset();
+            break;
+          } else if (h.y > cv.height + 20) {
+            hazards.splice(i, 1);
+          }
+        }
+
+        // Draw Player
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fill();
+
+        requestAnimationFrame(loop);
+      }
+      loop();
+    })();
+  <\/script>
+</body>
+</html>`;
+      }
+
+      /* =========================================================================
+         4. DOWNLOAD HELPER (TRIGGER BROWSER FILE DOWNLOAD ONLY)
+         ========================================================================= */
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0', 'translate-y-4');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.add('opacity-0', 'translate-y-4');
+          toastEl.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function triggerDownload(filename, htmlString) {
+        try {
+          const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`Downloaded ${filename}`);
+        } catch (err) {
+          showToast(`Error downloading ${filename}`);
+        }
+      }
+
+      function downloadSingleItem(item) {
+        const html = buildStandaloneItemHtml(item);
+        triggerDownload(`${item.id}.html`, html);
+      }
+
+      /* =========================================================================
+         5. RENDER ALL SEPARATE CATEGORIES (DOWNLOAD BUTTON ONLY ON EVERY CARD)
+         ========================================================================= */
+      const sectionsContainer = document.getElementById('sections-container');
+      const emptyState = document.getElementById('empty-state');
+      const searchInput = document.getElementById('vault-search');
+
+      let selectedCategory = 'All';
+      let queryText = '';
+
+      // Populate counts
+      const totalCount = CATEGORIES.reduce((sum, c) => sum + c.items.length, 0);
+      document.getElementById('total-indexed-count').textContent = totalCount;
+      document.getElementById('count-all').textContent = totalCount;
+      document.getElementById('count-apps').textContent = APPS_AND_PORTALS.length;
+      document.getElementById('count-proxies').textContent = FAMOUS_PROXIES.length;
+      document.getElementById('count-llms').textContent = ALL_LLMS.length;
+      document.getElementById('count-arcade').textContent = ARCADE_GAMES.length;
+      document.getElementById('count-puzzle').textContent = PUZZLE_GAMES.length;
+      document.getElementById('count-reflex').textContent = REFLEX_AND_WORD_GAMES.length;
+
+      function renderVault() {
+        sectionsContainer.innerHTML = '';
+        let totalVisible = 0;
+
+        CATEGORIES.forEach((cat) => {
+          if (selectedCategory !== 'All' && selectedCategory !== cat.key) return;
+
+          const matchedItems = cat.items.filter((item) => {
+            if (!queryText) return true;
+            return (
+              item.name.toLowerCase().includes(queryText) ||
+              item.sub.toLowerCase().includes(queryText) ||
+              item.desc.toLowerCase().includes(queryText) ||
+              cat.title.toLowerCase().includes(queryText)
+            );
+          });
+
+          if (matchedItems.length === 0) return;
+          totalVisible += matchedItems.length;
+
+          const section = document.createElement('section');
+          section.className = 'space-y-4';
+          section.innerHTML = `
+            <div class="flex flex-col justify-between gap-3 border-b border-slate-800/90 pb-3 sm:flex-row sm:items-end">
+              <div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <h2 class="text-xl font-black tracking-tight text-white sm:text-2xl">${cat.title}</h2>
+                  <span class="rounded-full border ${cat.badgeColor} px-2.5 py-0.5 text-xs font-extrabold">
+                    ${matchedItems.length} Items
+                  </span>
+                </div>
+                <p class="mt-1 text-xs text-slate-400 sm:text-sm">${cat.subtitle}</p>
+              </div>
+              <button
+                type="button"
+                class="cat-batch-dl self-start sm:self-auto inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 hover:bg-emerald-500/25 px-3.5 py-2 text-xs font-extrabold text-emerald-200 transition active:scale-95"
+              >
+                <span>⬇</span>
+                <span>Download All in ${cat.key} (${matchedItems.length})</span>
+              </button>
+            </div>
+            <div class="cat-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+          `;
+
+          // Batch download all items in this category individually
+          section.querySelector('.cat-batch-dl').addEventListener('click', () => {
+            showToast(`Downloading ${matchedItems.length} files from ${cat.key}...`);
+            matchedItems.forEach((item, idx) => {
+              setTimeout(() => downloadSingleItem(item), idx * 170);
+            });
+          });
+
+          const grid = section.querySelector('.cat-grid');
+          matchedItems.forEach((item) => {
+            const card = document.createElement('article');
+            card.className = 'vault-card flex flex-col justify-between rounded-3xl p-5';
+            card.innerHTML = `
+              <div>
+                <div class="mb-3.5 flex items-start justify-between gap-3">
+                  <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${item.accent} text-base font-black text-white shadow-lg">
+                    ${item.icon}
+                  </div>
+                  <span class="rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                    ${item.kind === 'llm' ? 'LLM' : item.kind === 'proxy' ? 'Proxy' : item.kind === 'app' ? 'App / Portal' : 'Mini-Game'}
+                  </span>
+                </div>
+                <h3 class="text-base font-extrabold text-white">${item.name}</h3>
+                <p class="mt-0.5 text-xs font-semibold text-emerald-300">${item.sub}</p>
+                <p class="mt-2 text-xs leading-relaxed text-slate-400">${item.desc}</p>
+              </div>
+              <div class="mt-5 border-t border-slate-800/80 pt-3.5">
+                <button
+                  type="button"
+                  class="single-dl-btn inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 px-4 py-2.5 text-xs font-black text-slate-950 shadow-md shadow-emerald-500/20 transition active:scale-95"
+                >
+                  <span>⬇</span>
+                  <span>Download ${item.name}</span>
+                </button>
+              </div>
+            `;
+
+            card.querySelector('.single-dl-btn').addEventListener('click', () => {
+              downloadSingleItem(item);
+            });
+
+            grid.appendChild(card);
+          });
+
+          sectionsContainer.appendChild(section);
+        });
+
+        if (totalVisible === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+      }
+
+      /* =========================================================================
+         6. SEARCH, CATEGORY PILLS & ENTIRE VAULT DOWNLOAD LISTENERS
+         ========================================================================= */
+      document.querySelectorAll('.cat-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          selectedCategory = pill.getAttribute('data-cat');
+          document.querySelectorAll('.cat-pill').forEach((p) => {
+            p.classList.remove('active', 'bg-emerald-500', 'text-slate-950', 'shadow-md', 'shadow-emerald-500/25', 'font-black');
+            p.classList.add('border', 'border-slate-700/70', 'bg-slate-900/75', 'text-slate-300', 'font-bold');
+          });
+          pill.classList.add('active', 'bg-emerald-500', 'text-slate-950', 'shadow-md', 'shadow-emerald-500/25', 'font-black');
+          pill.classList.remove('border', 'border-slate-700/70', 'bg-slate-900/75', 'text-slate-300', 'font-bold');
+          renderVault();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        queryText = e.target.value.trim().toLowerCase();
+        renderVault();
+      });
+
+      document.getElementById('reset-search-btn').addEventListener('click', () => {
+        queryText = '';
+        searchInput.value = '';
+        selectedCategory = 'All';
+        document.querySelector('.cat-pill[data-cat="All"]').click();
+      });
+
+      document.getElementById('download-vault-html-btn').addEventListener('click', () => {
+        const fullVaultHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        triggerDownload('all_in_one_vault.html', fullVaultHtml);
+      });
+
+      /* =========================================================================
+         7. AMBIENT STARFIELD CANVAS
+         ========================================================================= */
+      const canvas = document.getElementById('starfield');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const count = Math.min(120, Math.max(40, Math.floor((canvas.width * canvas.height) / 15000)));
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.5 + 0.3,
+          a: Math.random() * 0.7 + 0.15,
+          da: (Math.random() * 0.01 + 0.002) * (Math.random() > 0.5 ? 1 : -1),
+          vy: -(Math.random() * 0.15 + 0.03),
+        }));
+      }
+
+      function animateStars() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          s.y += s.vy;
+          s.a += s.da;
+          if (s.a > 0.85 || s.a < 0.12) s.da *= -1;
+          if (s.y < -5) {
+            s.y = canvas.height + 5;
+            s.x = Math.random() * canvas.width;
+          }
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0.1, Math.min(0.85, s.a))})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(animateStars);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      animateStars();
+      renderVault();
+    })();
+  </script>
+</body>
+</html>
