@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyFlow — Study Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    /* Smooth panel transitions */
+    .drawer-backdrop {
+      transition: opacity 0.22s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-indigo-600 selection:text-white">
+
+  <!-- =======================================================================
+       TOP ACADEMIC NAVIGATION BAR
+       ======================================================================= -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/90 bg-white/95 backdrop-blur-md">
+    <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <!-- Brand / Course Title -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
+          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div>
+          <span class="block text-base font-extrabold tracking-tight text-slate-900">StudyFlow</span>
+          <span class="block text-[11px] font-medium text-slate-500">AP &amp; Honors Study Workspace</span>
+        </div>
+      </div>
+
+      <!-- Study Subject Tabs -->
+      <nav class="hidden md:flex items-center gap-1 rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600">
+        <button type="button" data-study-tab="dashboard" class="study-nav-btn rounded-lg bg-white px-3.5 py-1.5 text-slate-900 shadow-xs transition">
+          Focus &amp; Tasks
+        </button>
+        <button type="button" data-study-tab="flashcards" class="study-nav-btn rounded-lg px-3.5 py-1.5 hover:text-slate-900 transition">
+          Flashcards
+        </button>
+        <button type="button" data-study-tab="notes" class="study-nav-btn rounded-lg px-3.5 py-1.5 hover:text-slate-900 transition">
+          Lecture Notes
+        </button>
+      </nav>
+
+      <!-- Right Actions: Quick Panic Reset + Settings Gear Trigger -->
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+          Session Active
+        </span>
+
+        <!-- SETTINGS GEAR BUTTON (Opens Hidden Apps & Games Drawer) -->
+        <button
+          id="open-settings-btn"
+          type="button"
+          title="Settings"
+          aria-label="Open Settings"
+          class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-100 active:scale-95"
+        >
+          <svg class="h-4 w-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       MAIN STUDY WORKSPACE (CLEAN POMODORO, TASKS, FLASHCARDS & NOTES)
+       ======================================================================= -->
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-8">
+
+    <!-- Study Banner -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Fall Semester • Study Planner</p>
+        <h1 class="mt-1 text-2xl font-extrabold text-slate-900">Daily Focus &amp; Exam Prep</h1>
+        <p class="mt-1 text-sm text-slate-500">Use 25-minute Pomodoro blocks, review key concepts, and organize your homework checklist.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="rounded-xl bg-slate-100 px-4 py-2.5 text-center">
+          <span id="completed-tasks-stat" class="block text-lg font-extrabold text-slate-900">1 / 4</span>
+          <span class="block text-[11px] font-semibold text-slate-500">Tasks Done</span>
+        </div>
+        <div class="rounded-xl bg-indigo-50 px-4 py-2.5 text-center">
+          <span id="focus-streak-stat" class="block text-lg font-extrabold text-indigo-700">50m</span>
+          <span class="block text-[11px] font-semibold text-indigo-600">Studied Today</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: FOCUS TIMER & HOMEWORK CHECKLIST -->
+    <section id="view-dashboard" class="study-view grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Pomodoro Focus Timer -->
+      <div class="lg:col-span-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col items-center justify-between text-center">
+        <div class="w-full flex items-center justify-between border-b border-slate-100 pb-3">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Pomodoro Timer</span>
+          <div class="flex gap-1 text-xs font-semibold">
+            <button type="button" data-mins="25" class="timer-preset rounded-lg bg-indigo-600 px-2.5 py-1 text-white">25m</button>
+            <button type="button" data-mins="15" class="timer-preset rounded-lg bg-slate-100 px-2.5 py-1 text-slate-600 hover:bg-slate-200">15m</button>
+            <button type="button" data-mins="5" class="timer-preset rounded-lg bg-slate-100 px-2.5 py-1 text-slate-600 hover:bg-slate-200">5m Break</button>
+          </div>
+        </div>
+
+        <div class="my-8">
+          <div id="timer-display" class="font-mono text-6xl font-black tracking-tight text-slate-900">25:00</div>
+          <p id="timer-label" class="mt-2 text-xs font-semibold text-slate-500">Deep Work — Algebra &amp; Calculus Review</p>
+        </div>
+
+        <div class="flex w-full items-center justify-center gap-3">
+          <button id="timer-start-btn" type="button" class="flex-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 py-3 text-sm font-bold text-white shadow-xs transition">
+            Start Focus
+          </button>
+          <button id="timer-reset-btn" type="button" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Assignment & Homework Checklist -->
+      <div class="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <h2 class="text-base font-extrabold text-slate-900">Assignment Checklist</h2>
+            <span class="text-xs font-semibold text-slate-400">Auto-saved locally</span>
+          </div>
+
+          <form id="task-form" class="mb-4 flex gap-2">
+            <input
+              id="new-task-input"
+              type="text"
+              placeholder="Add assignment (e.g., Chapter 7 Biology quiz prep)..."
+              class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+            <button type="submit" class="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2.5 text-xs font-bold text-white transition">
+              + Add
+            </button>
+          </form>
+
+          <ul id="task-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE FLASHCARDS -->
+    <section id="view-flashcards" class="study-view hidden">
+      <div class="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs text-center space-y-6">
+        <div class="flex items-center justify-between text-xs font-bold text-slate-400">
+          <span>DECK: AP BIOLOGY &amp; WORLD HISTORY</span>
+          <span id="card-counter">Card 1 of 4</span>
+        </div>
+
+        <div
+          id="flashcard-box"
+          class="flex min-h-[210px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-indigo-100 bg-indigo-50/40 p-6 transition hover:border-indigo-300"
+        >
+          <span id="card-side-badge" class="mb-2 rounded-full bg-indigo-100 px-3 py-0.5 text-[11px] font-bold uppercase text-indigo-700">
+            Term (Click to Flip)
+          </span>
+          <p id="card-text" class="text-xl sm:text-2xl font-extrabold text-slate-900">
+            Mitochondria
+          </p>
+        </div>
+
+        <div class="flex items-center justify-center gap-3">
+          <button id="prev-card-btn" type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
+            &larr; Previous
+          </button>
+          <button id="flip-card-btn" type="button" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-500">
+            Flip Card
+          </button>
+          <button id="next-card-btn" type="button" class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100">
+            Next &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: QUICK SCRATCHPAD NOTES -->
+    <section id="view-notes" class="study-view hidden">
+      <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Class Lecture Scratchpad</h2>
+            <p class="text-xs text-slate-500">Your notes stay saved in this browser.</p>
+          </div>
+          <span id="notes-saved-badge" class="text-xs font-semibold text-emerald-600">Saved</span>
+        </div>
+        <textarea
+          id="study-notes-area"
+          rows="10"
+          placeholder="Type lecture summaries, formulas, or essay outlines here..."
+          class="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-800 leading-relaxed focus:border-indigo-500 focus:bg-white focus:outline-none"
+        ></textarea>
+      </div>
+    </section>
+  </main>
+
+  <!-- =======================================================================
+       HIDDEN SETTINGS DRAWER (MINECRAFT 26.3, GX-LAUNCHER, YOUTUBE, DUCKDUCKGO, GENIZY MATH)
+       ======================================================================= -->
+  <div id="settings-drawer-overlay" class="drawer-backdrop hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs">
+    <div
+      id="settings-drawer-panel"
+      class="drawer-panel ml-auto flex h-full w-full max-w-2xl flex-col bg-[#0b101d] text-slate-100 shadow-2xl border-l border-slate-800 overflow-hidden"
+    >
+      <!-- Drawer Header -->
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-4 bg-slate-900/90">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-400/30">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold text-white">Workspace Settings &amp; Quick Apps</h2>
+            <p class="text-[11px] text-slate-400">Launch supported tools inside this page</p>
+          </div>
+        </div>
+
+        <button
+          id="close-settings-btn"
+          type="button"
+          class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700 hover:text-white transition"
+        >
+          Back to Study ✕
+        </button>
+      </div>
+
+      <!-- Drawer Body -->
+      <div class="flex-1 overflow-y-auto p-5 space-y-6">
+
+        <!-- 5 REQUESTED QUICK-LAUNCH APPS -->
+        <div>
+          <p class="mb-3 text-xs font-extrabold uppercase tracking-wider text-slate-400">Quick Launch Modules</p>
+          <p class="mb-3 text-[11px] leading-relaxed text-slate-400">
+            Each Download HTML button creates a tiny launcher file (usually just a few KB). It opens the service online; it does not copy the full website or game into the file, so an internet connection is required.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- 1. MINECRAFT 26.3 -->
+            <div class="rounded-2xl border border-emerald-500/30 bg-slate-900/90 p-4 flex flex-col justify-between gap-3 hover:border-emerald-400/60 transition">
+              <div class="flex items-center gap-3">
+                <!-- Grass Block SVG Icon -->
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-950 border border-emerald-500/40 shadow-inner">
+                  <svg class="h-8 w-8" viewBox="0 0 32 32" fill="none">
+                    <rect x="4" y="4" width="24" height="24" rx="4" fill="#78350F" />
+                    <path d="M4 8C4 5.79086 5.79086 4 8 4H24C26.2091 4 28 5.79086 28 8V13H23V16H19V13H13V17H9V13H4V8Z" fill="#22C55E" />
+                    <rect x="8" y="6" width="3" height="3" fill="#4ADE80" />
+                    <rect x="18" y="7" width="4" height="3" fill="#16A34A" />
+                    <rect x="14" y="20" width="3" height="3" fill="#92400E" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="text-sm font-extrabold text-white">Minecraft Launcher</h3>
+                  </div>
+                  <p class="text-[11px] text-slate-400 mt-0.5">External browser launcher</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button
+                  type="button"
+                  data-embed-title="Minecraft Launcher"
+                  data-embed-url="https://eaglercraft.com/"
+                  class="embed-app-btn rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2 text-[11px] font-black text-slate-950 transition"
+                >
+                  Open Here
+                </button>
+                <button
+                  type="button"
+                  data-win-url="https://eaglercraft.com/"
+                  class="popup-app-btn rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2 text-[11px] font-bold text-slate-200 transition"
+                >
+                  Window
+                </button>
+                <button
+                  type="button"
+                  id="launch-built-in-mc-btn"
+                  class="rounded-xl border border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/25 py-2 text-[11px] font-bold text-emerald-200 transition"
+                >
+                  Block Builder
+                </button>
+                <button type="button" class="download-html-btn rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2 text-[11px] font-bold text-slate-200 transition"
+                        data-launcher-title="Minecraft Web Launcher" data-launcher-url="https://eaglercraft.com/">
+                  Download HTML
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. GX-LAUNCHER ICON -->
+            <div class="rounded-2xl border border-rose-500/30 bg-slate-900/90 p-4 flex flex-col justify-between gap-3 hover:border-rose-400/60 transition">
+              <div class="flex items-center gap-3">
+                <!-- GX-Launcher Custom Gaming Icon -->
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-rose-600 via-fuchsia-600 to-purple-700 text-white shadow-lg shadow-rose-500/20">
+                  <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+                    <path d="M8.5 10.5h3v3h-3z" />
+                    <path d="M13.5 9.5l3 5M16.5 9.5l-3 5" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-white">GX-Launcher</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">gx-launcher.github.io</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  data-embed-title="GX-Launcher"
+                  data-embed-url="https://gx-launcher.github.io/"
+                  class="embed-app-btn rounded-xl bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-400 hover:to-purple-500 py-2 text-[11px] font-black text-white transition"
+                >
+                  Open Here
+                </button>
+                <button
+                  type="button"
+                  data-win-url="https://gx-launcher.github.io/"
+                  class="popup-app-btn rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2 text-[11px] font-bold text-slate-200 transition"
+                >
+                  New Window
+                </button>
+                <button type="button" class="download-html-btn rounded-xl border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 py-2 text-[11px] font-bold text-rose-200 transition"
+                        data-launcher-title="GX Launcher" data-launcher-url="https://gx-launcher.github.io/">
+                  Download HTML
+                </button>
+              </div>
+            </div>
+
+            <!-- 3. YOUTUBE -->
+            <div class="rounded-2xl border border-red-500/30 bg-slate-900/90 p-4 flex flex-col justify-between gap-3 hover:border-red-400/60 transition">
+              <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-lg shadow-red-600/20">
+                  <svg class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                  </svg>
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-white">YouTube</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Videos, Music &amp; Streams</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  data-embed-title="YouTube"
+                  data-embed-url="https://www.youtube.com/embed?listType=search&list=lofi+beats"
+                  class="embed-app-btn rounded-xl bg-red-600 hover:bg-red-500 py-2 text-[11px] font-black text-white transition"
+                >
+                  Embed Player
+                </button>
+                <button
+                  type="button"
+                  data-win-url="https://www.youtube.com"
+                  class="popup-app-btn rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2 text-[11px] font-bold text-slate-200 transition"
+                >
+                  New Window
+                </button>
+                <button type="button" class="download-html-btn rounded-xl border border-red-500/40 bg-red-500/15 hover:bg-red-500/25 py-2 text-[11px] font-bold text-red-200 transition"
+                        data-launcher-title="YouTube" data-launcher-url="https://www.youtube.com/">
+                  Download HTML
+                </button>
+              </div>
+            </div>
+
+            <!-- 4. GENIZY.MATH.VERCEL.APP -->
+            <div class="rounded-2xl border border-amber-500/30 bg-slate-900/90 p-4 flex flex-col justify-between gap-3 hover:border-amber-400/60 transition">
+              <div class="flex items-center gap-3">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 font-black text-lg shadow-lg shadow-amber-500/20">
+                  ∑
+                </div>
+                <div>
+                  <h3 class="text-sm font-extrabold text-white">Genizy Math</h3>
+                  <p class="text-[11px] text-slate-400 mt-0.5">genizy-math.vercel.app</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  data-embed-title="Genizy Math"
+                  data-embed-url="https://genizy-math.vercel.app/"
+                  class="embed-app-btn rounded-xl bg-amber-500 hover:bg-amber-400 py-2 text-[11px] font-black text-slate-950 transition"
+                >
+                  Open Here
+                </button>
+                <button
+                  type="button"
+                  data-win-url="https://genizy-math.vercel.app/"
+                  class="popup-app-btn rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 py-2 text-[11px] font-bold text-slate-200 transition"
+                >
+                  New Window
+                </button>
+                <button type="button" class="download-html-btn rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 py-2 text-[11px] font-bold text-amber-200 transition"
+                        data-launcher-title="Genizy Math" data-launcher-url="https://genizy-math.vercel.app/">
+                  Download HTML
+                </button>
+              </div>
+            </div>
+
+            <!-- 5. DUCKDUCKGO BROWSER (Full-width featured card) -->
+            <div class="sm:col-span-2 rounded-2xl border border-orange-500/35 bg-slate-900/95 p-4 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white font-black text-lg shadow-md">
+                    🦆
+                  </div>
+                  <div>
+                    <h3 class="text-sm font-extrabold text-white">DuckDuckGo Private Browser</h3>
+                    <p class="text-[11px] text-slate-400">Search DuckDuckGo or enter any URL directly inside this panel</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="download-html-btn shrink-0 rounded-xl border border-orange-500/40 bg-orange-500/15 hover:bg-orange-500/25 px-3 py-1.5 text-[11px] font-bold text-orange-200 transition"
+                          data-launcher-title="DuckDuckGo" data-launcher-url="https://duckduckgo.com/">
+                    Download HTML
+                  </button>
+                  <button
+                    type="button"
+                    data-win-url="https://duckduckgo.com/"
+                    class="popup-app-btn shrink-0 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-[11px] font-bold text-slate-200 transition"
+                  >
+                    Open Search
+                  </button>
+                </div>
+              </div>
+
+              <!-- Mini Browser Address / Search Bar -->
+              <form id="ddg-browser-form" class="flex gap-2">
+                <input
+                  id="ddg-query-input"
+                  type="text"
+                  placeholder="Search DuckDuckGo or type URL (e.g., wikipedia.org)..."
+                  class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:border-orange-400 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  class="rounded-xl bg-orange-500 hover:bg-orange-400 px-4 py-2.5 text-xs font-black text-slate-950 transition"
+                >
+                  Go
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- EMBEDDED VIEWPORT / BUILT-IN MINECRAFT 26.3 SANDBOX -->
+        <div id="embedded-stage" class="hidden rounded-2xl border border-slate-700 bg-slate-950 overflow-hidden shadow-xl">
+          <div class="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-4 py-2.5">
+            <div class="flex items-center gap-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+              <span id="stage-title" class="text-xs font-extrabold text-white">Active Module</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <a id="stage-external-link" href="https://duckduckgo.com/" class="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-indigo-300 hover:bg-slate-700">
+                Open in this tab ↗
+              </a>
+              <button id="close-stage-btn" type="button" class="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-300 hover:bg-slate-700">
+                Close
+              </button>
+            </div>
+          </div>
+
+          <!-- External Site Iframe -->
+          <iframe
+            id="stage-iframe"
+            title="Embedded App Viewport"
+            class="h-[380px] w-full border-0 bg-slate-950"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+          ></iframe>
+          <p class="px-4 py-2 text-[11px] leading-relaxed text-slate-400">
+            If a site refuses to load here, that site may block embedding. Use “Open in this tab” above; the site will replace StudyFlow in this tab.
+            External sites remain online services and are not downloaded into this HTML file.
+          </p>
+
+          <!-- Built-in Offline Minecraft 26.3 2D Block Sandbox (Instant fallback if school network blocks external MC) -->
+          <div id="mini-mc-container" class="hidden p-4 bg-[#090d16] text-center space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-extrabold text-emerald-400">StudyFlow Block Builder — Offline Mini Demo</span>
+              <div class="flex items-center gap-1.5" id="mc-block-palette">
+                <button type="button" data-block="grass" class="mc-blk rounded-lg border-2 border-white bg-emerald-500 px-2.5 py-1 text-[11px] font-black text-slate-950">Grass</button>
+                <button type="button" data-block="stone" class="mc-blk rounded-lg border border-slate-600 bg-slate-500 px-2.5 py-1 text-[11px] font-black text-white">Stone</button>
+                <button type="button" data-block="wood" class="mc-blk rounded-lg border border-slate-600 bg-amber-700 px-2.5 py-1 text-[11px] font-black text-white">Planks</button>
+                <button type="button" data-block="diamond" class="mc-blk rounded-lg border border-slate-600 bg-cyan-400 px-2.5 py-1 text-[11px] font-black text-slate-950">Diamond</button>
+                <button type="button" data-block="air" class="mc-blk rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-300">Mine</button>
+              </div>
+            </div>
+            <canvas id="mc-canvas" width="560" height="300" class="mx-auto w-full rounded-xl border border-slate-800 bg-sky-900 cursor-crosshair"></canvas>
+            <p class="text-[11px] text-slate-400">This is a small 2D block-building demo, not the official Minecraft game or a Minecraft 26.3 WASM build. Click or drag to place or mine blocks.</p>
+          </div>
+        </div>
+</div>
+</div>
+</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. STUDY WORKSPACE LOGIC (POMODORO, TASKS, FLASHCARDS, NOTES)
+         ======================================================================= */
+      // Study Top Tabs
+      document.querySelectorAll('.study-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-study-tab');
+          document.querySelectorAll('.study-nav-btn').forEach((b) => {
+            b.classList.remove('bg-white', 'text-slate-900', 'shadow-xs');
+          });
+          btn.classList.add('bg-white', 'text-slate-900', 'shadow-xs');
+
+          document.querySelectorAll('.study-view').forEach((v) => v.classList.add('hidden'));
+          const viewEl = document.getElementById(`view-${target}`);
+          if (viewEl) viewEl.classList.remove('hidden');
+        });
+      });
+
+      // Pomodoro Timer
+      let totalSeconds = 25 * 60;
+      let initialSeconds = 25 * 60;
+      let timerInterval = null;
+      const timerDisplay = document.getElementById('timer-display');
+      const timerStartBtn = document.getElementById('timer-start-btn');
+
+      function updateTimerUI() {
+        const mins = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+        const secs = String(totalSeconds % 60).padStart(2, '0');
+        timerDisplay.textContent = `${mins}:${secs}`;
+      }
+
+      document.querySelectorAll('.timer-preset').forEach((preset) => {
+        preset.addEventListener('click', () => {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerStartBtn.textContent = 'Start Focus';
+          document.querySelectorAll('.timer-preset').forEach((p) => {
+            p.classList.remove('bg-indigo-600', 'text-white');
+            p.classList.add('bg-slate-100', 'text-slate-600');
+          });
+          preset.classList.add('bg-indigo-600', 'text-white');
+          preset.classList.remove('bg-slate-100', 'text-slate-600');
+
+          const m = Number(preset.getAttribute('data-mins')) || 25;
+          initialSeconds = m * 60;
+          totalSeconds = initialSeconds;
+          updateTimerUI();
+        });
+      });
+
+      timerStartBtn.addEventListener('click', () => {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          timerStartBtn.textContent = 'Resume Focus';
+          return;
+        }
+        timerStartBtn.textContent = 'Pause';
+        timerInterval = setInterval(() => {
+          if (totalSeconds > 0) {
+            totalSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            timerStartBtn.textContent = 'Start Focus';
+          }
+        }, 1000);
+      });
+
+      document.getElementById('timer-reset-btn').addEventListener('click', () => {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        totalSeconds = initialSeconds;
+        timerStartBtn.textContent = 'Start Focus';
+        updateTimerUI();
+      });
+
+      // Assignment Checklist
+      const defaultTasks = [
+        { text: 'Complete Linear Equations practice set (1–20)', done: true },
+        { text: 'Read Chapter 6: Cellular Respiration & ATP', done: false },
+        { text: 'Outline World History DBQ thesis paragraph', done: false },
+        { text: 'Review Spanish vocabulary flashcards', done: false },
+      ];
+      let tasks = JSON.parse(localStorage.getItem('studyflow_tasks') || 'null') || defaultTasks;
+      const taskList = document.getElementById('task-list');
+      const taskStat = document.getElementById('completed-tasks-stat');
+
+      function renderTasks() {
+        taskList.innerHTML = '';
+        let doneCount = 0;
+        tasks.forEach((t, idx) => {
+          if (t.done) doneCount++;
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2.5 text-sm';
+          li.innerHTML = `
+            <label class="flex items-center gap-3 cursor-pointer flex-1">
+              <input type="checkbox" ${t.done ? 'checked' : ''} class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <span class="${t.done ? 'line-through text-slate-400' : 'font-medium text-slate-800'}">${t.text}</span>
+            </label>
+            <button type="button" class="text-xs font-bold text-slate-400 hover:text-rose-500">✕</button>
+          `;
+          li.querySelector('input').addEventListener('change', (e) => {
+            tasks[idx].done = e.target.checked;
+            localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
+            renderTasks();
+          });
+          li.querySelector('button').addEventListener('click', () => {
+            tasks.splice(idx, 1);
+            localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
+            renderTasks();
+          });
+          taskList.appendChild(li);
+        });
+        taskStat.textContent = `${doneCount} / ${tasks.length}`;
+      }
+
+      document.getElementById('task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('new-task-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        tasks.unshift({ text: val, done: false });
+        inp.value = '';
+        localStorage.setItem('studyflow_tasks', JSON.stringify(tasks));
+        renderTasks();
+      });
+      renderTasks();
+
+      // Flashcards
+      const deck = [
+        { term: 'Mitochondria', def: 'Organelle that generates most of the chemical energy (ATP) needed to power the cell.' },
+        { term: 'Pythagorean Theorem', def: 'In a right triangle, a² + b² = c², where c is the length of the hypotenuse.' },
+        { term: 'Photosynthesis', def: 'Process by which green plants convert light energy into chemical energy (glucose).' },
+        { term: 'Industrial Revolution', def: 'Transition to new manufacturing processes in Europe and the US (c. 1760–1840).' },
+      ];
+      let cardIdx = 0;
+      let flipped = false;
+
+      function renderCard() {
+        const item = deck[cardIdx];
+        document.getElementById('card-counter').textContent = `Card ${cardIdx + 1} of ${deck.length}`;
+        document.getElementById('card-side-badge').textContent = flipped ? 'Definition (Click to Flip)' : 'Term (Click to Flip)';
+        document.getElementById('card-text').textContent = flipped ? item.def : item.term;
+      }
+
+      function flipCard() {
+        flipped = !flipped;
+        renderCard();
+      }
+
+      document.getElementById('flashcard-box').addEventListener('click', flipCard);
+      document.getElementById('flip-card-btn').addEventListener('click', flipCard);
+      document.getElementById('prev-card-btn').addEventListener('click', () => {
+        cardIdx = (cardIdx - 1 + deck.length) % deck.length;
+        flipped = false;
+        renderCard();
+      });
+      document.getElementById('next-card-btn').addEventListener('click', () => {
+        cardIdx = (cardIdx + 1) % deck.length;
+        flipped = false;
+        renderCard();
+      });
+
+      // Lecture Scratchpad
+      const notesArea = document.getElementById('study-notes-area');
+      notesArea.value = localStorage.getItem('studyflow_notes') || 'Key Formulas:\n- Quadratic Formula: x = (-b ± √(b² - 4ac)) / 2a\n- Slope-Intercept Form: y = mx + b\n';
+      notesArea.addEventListener('input', () => {
+        localStorage.setItem('studyflow_notes', notesArea.value);
+      });
+
+      /* =======================================================================
+         2. HIDDEN SETTINGS DRAWER (MINECRAFT 26.3, GX-LAUNCHER, YOUTUBE, DDG, GENIZY MATH)
+         ======================================================================= */
+      const settingsOverlay = document.getElementById('settings-drawer-overlay');
+      const openSettingsBtn = document.getElementById('open-settings-btn');
+      const closeSettingsBtn = document.getElementById('close-settings-btn');
+      const embeddedStage = document.getElementById('embedded-stage');
+      const stageTitle = document.getElementById('stage-title');
+
+      // Download lightweight HTML launcher shortcuts instead of huge website archives.
+      document.querySelectorAll('.download-html-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const title = btn.getAttribute('data-launcher-title') || 'StudyFlow App';
+          const url = btn.getAttribute('data-launcher-url') || 'https://example.com/';
+          const safeTitle = title.replace(/[&<>"]/g, (ch) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+          }[ch]));
+          const safeUrl = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+          const launcher = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safeTitle} - StudyFlow Launcher</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#0f172a;color:#e2e8f0;font:16px system-ui,sans-serif}
+main{width:min(440px,100%);padding:28px;border:1px solid #334155;border-radius:20px;background:#1e293b;text-align:center}
+h1{margin:0 0 12px;font-size:25px}p{color:#cbd5e1;line-height:1.55}
+a{display:inline-block;margin-top:12px;padding:13px 22px;border-radius:12px;background:#38bdf8;color:#082f49;font-weight:800;text-decoration:none}
+small{display:block;margin-top:18px;color:#94a3b8}
+</style>
+</head>
+<body><main>
+<h1>${safeTitle}</h1>
+<p>This is a lightweight StudyFlow HTML launcher. The app loads from its website, so an internet connection is required.</p>
+<a href="${safeUrl}">Launch ${safeTitle}</a>
+<small>Small HTML shortcut only — it does not contain the full app or game files.</small>
+</main></body></html>`;
+          const blob = new Blob([launcher], { type: 'text/html;charset=utf-8' });
+          const blobUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = blobUrl;
+          a.download = title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-launcher.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        });
+      });
+
+      const stageIframe = document.getElementById('stage-iframe');
+      const stageExtLink = document.getElementById('stage-external-link');
+      const miniMcContainer = document.getElementById('mini-mc-container');
+
+      function openSettings() {
+        settingsOverlay.classList.remove('hidden');
+      }
+
+      function closeSettings() {
+        settingsOverlay.classList.add('hidden');
+      }
+
+      openSettingsBtn.addEventListener('click', openSettings);
+      closeSettingsBtn.addEventListener('click', closeSettings);
+      settingsOverlay.addEventListener('click', (e) => {
+        if (e.target === settingsOverlay) closeSettings();
+      });
+
+      // Press ESC anytime for instant panic return to the study page
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !settingsOverlay.classList.contains('hidden')) {
+          closeSettings();
+        }
+      });
+
+      // Open external tool inside embedded iframe stage
+      function openInStage(title, url) {
+        embeddedStage.classList.remove('hidden');
+        miniMcContainer.classList.add('hidden');
+        stageIframe.classList.remove('hidden');
+        stageTitle.textContent = title;
+        stageIframe.src = url;
+        stageExtLink.href = url;
+        stageExtLink.classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.embed-app-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const title = btn.getAttribute('data-embed-title') || 'Module';
+          const url = btn.getAttribute('data-embed-url');
+          if (url) openInStage(title, url);
+        });
+      });
+
+      // Keep every app inside this StudyFlow tab.
+      document.querySelectorAll('.popup-app-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const url = btn.getAttribute('data-win-url');
+          if (!url) return;
+          const card = btn.closest('.rounded-2xl');
+          const heading = card ? card.querySelector('h3') : null;
+          const title = heading ? heading.textContent.trim() : 'Quick App';
+          openInStage(title, url);
+        });
+      });
+
+      // DuckDuckGo Private Browser Search / URL bar
+      document.getElementById('ddg-browser-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = document.getElementById('ddg-query-input').value.trim();
+        let targetUrl = 'https://duckduckgo.com/';
+        if (raw) {
+          if (/^https?:\/\//i.test(raw)) {
+            targetUrl = raw;
+          } else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(raw) && !raw.includes(' ')) {
+            targetUrl = 'https://' + raw;
+          } else {
+            targetUrl = 'https://duckduckgo.com/?q=' + encodeURIComponent(raw);
+          }
+        }
+        openInStage('DuckDuckGo Browser', targetUrl);
+      });
+
+      document.getElementById('close-stage-btn').addEventListener('click', () => {
+        embeddedStage.classList.add('hidden');
+        stageIframe.src = 'about:blank';
+      });
+
+      /* =======================================================================
+         3. BUILT-IN MINI MINECRAFT 26.3 BLOCK SANDBOX
+         ======================================================================= */
+      const mcCanvas = document.getElementById('mc-canvas');
+      const mcCtx = mcCanvas.getContext('2d');
+      const COLS = 28;
+      const ROWS = 15;
+      const TILE = 20;
+      let activeBlock = 'grass';
+      let isDrawing = false;
+
+      // Initialize flat grass/dirt/stone terrain
+      const world = Array.from({ length: ROWS }, (_, r) =>
+        Array.from({ length: COLS }, () => {
+          if (r === 10) return 'grass';
+          if (r > 10 && r < 13) return 'wood';
+          if (r >= 13) return 'stone';
+          return 'air';
+        })
+      );
+
+      const blockColors = {
+        air: '#0c4a6e',
+        grass: '#22c55e',
+        stone: '#64748b',
+        wood: '#b45309',
+        diamond: '#22d3ee',
+      };
+
+      function drawMcWorld() {
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const b = world[r][c];
+            mcCtx.fillStyle = blockColors[b] || '#0c4a6e';
+            mcCtx.fillRect(c * TILE, r * TILE, TILE, TILE);
+            if (b !== 'air') {
+              mcCtx.strokeStyle = 'rgba(0,0,0,0.22)';
+              mcCtx.strokeRect(c * TILE, r * TILE, TILE, TILE);
+            }
+          }
+        }
+      }
+
+      function paintTile(e) {
+        const rect = mcCanvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * mcCanvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * mcCanvas.height;
+        const c = Math.floor(x / TILE);
+        const r = Math.floor(y / TILE);
+        if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
+          world[r][c] = activeBlock;
+          drawMcWorld();
+        }
+      }
+
+      mcCanvas.addEventListener('pointerdown', (e) => {
+        isDrawing = true;
+        paintTile(e);
+      });
+      mcCanvas.addEventListener('pointermove', (e) => {
+        if (isDrawing) paintTile(e);
+      });
+      window.addEventListener('pointerup', () => {
+        isDrawing = false;
+      });
+
+      document.querySelectorAll('.mc-blk').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeBlock = btn.getAttribute('data-block') || 'grass';
+          document.querySelectorAll('.mc-blk').forEach((b) => {
+            b.classList.remove('border-2', 'border-white');
+            b.classList.add('border', 'border-slate-600');
+          });
+          btn.classList.add('border-2', 'border-white');
+          btn.classList.remove('border-slate-600');
+        });
+      });
+
+      document.getElementById('launch-built-in-mc-btn').addEventListener('click', () => {
+        embeddedStage.classList.remove('hidden');
+        stageIframe.classList.add('hidden');
+        stageExtLink.classList.add('hidden');
+        miniMcContainer.classList.remove('hidden');
+        stageTitle.textContent = 'StudyFlow Block Builder';
+        drawMcWorld();
+      });
+    })();
+  </script>
+</body>
+</html>
