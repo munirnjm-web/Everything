@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS v2 — Direct &amp; Chromebook Portal</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN SYSTEM (Dark Obsidian/Slate + Emerald & Amber Glassmorphic)
+     * ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-obsidian: #070b10;
+      --bg-slate: #0d141c;
+      --surface: rgba(16, 25, 35, 0.82);
+      --surface-hover: rgba(24, 37, 51, 0.96);
+      --border: rgba(148, 163, 184, 0.16);
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --radius-lg: 1.05rem;
+      --radius-md: 0.72rem;
+      --radius-sm: 0.5rem;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg-obsidian);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    .ambient-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 65% 45% at 12% 6%, rgba(16, 185, 129, 0.16), transparent 70%),
+        radial-gradient(ellipse 55% 42% at 88% 12%, rgba(245, 158, 11, 0.12), transparent 70%),
+        linear-gradient(180deg, #070b10 0%, #0b1118 100%);
+    }
+
+    /* =====================================================================
+     * 2. TOP BAR & COLLAPSIBLE FERN/PROXY POPOVER
+     * ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      background: rgba(7, 11, 16, 0.9);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.85rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 0.7rem;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, var(--emerald-bright), #059669);
+      color: #03150e;
+      font-weight: 900;
+      font-size: 1rem;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+    }
+
+    .brand-name {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #fff;
+    }
+
+    .brand-pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #fde68a;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .clock {
+      text-align: right;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      padding-right: 0.25rem;
+    }
+
+    .clock-time { font-size: 0.86rem; font-weight: 700; color: #fff; }
+    .clock-date { font-size: 0.7rem; color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, var(--emerald-bright), #059669);
+      border-color: transparent;
+      color: #03150e;
+    }
+
+    .btn-emerald:hover { filter: brightness(1.06); }
+
+    .btn-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #fde68a;
+    }
+
+    .btn-amber:hover { background: rgba(245, 158, 11, 0.26); }
+
+    .proxy-popover {
+      max-width: 1240px;
+      margin: 0 auto 0.9rem;
+      padding: 0 1.25rem;
+    }
+
+    .proxy-panel {
+      padding: 1rem 1.15rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-slate);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .proxy-row {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .proxy-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--emerald-bright);
+    }
+
+    .proxy-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 0.52rem 0.78rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #06090d;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+    }
+
+    .proxy-input:focus { border-color: var(--emerald); }
+
+    .proxy-status {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--emerald-bright);
+    }
+
+    .proxy-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* =====================================================================
+     * 3. WORKSPACE, TABS, FEATURED GENIZY CARD & GRIDS
+     * ===================================================================== */
+    .main {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 0.45rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+
+    .tab-btn {
+      padding: 0.55rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .tab-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.04); }
+    .tab-btn.active { color: #03150e; background: var(--emerald-bright); }
+
+    .section-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: var(--emerald);
+    }
+
+    .pip.amber { background: var(--amber); }
+
+    .section-meta { font-size: 0.75rem; color: var(--muted); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.9rem;
+      padding: 1.1rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(16, 185, 129, 0.45);
+      background: var(--surface-hover);
+    }
+
+    .card.featured {
+      grid-column: span 2;
+      border-color: rgba(52, 211, 153, 0.52);
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 25, 35, 0.94));
+      box-shadow: 0 14px 36px rgba(16, 185, 129, 0.14);
+    }
+
+    @media (max-width: 720px) {
+      .card.featured { grid-column: span 1; }
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.8rem;
+    }
+
+    .badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 0.72rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: var(--emerald-bright);
+      font-weight: 900;
+      font-size: 0.82rem;
+    }
+
+    .badge.amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fde68a;
+    }
+
+    .card-title { font-size: 0.98rem; font-weight: 800; color: #fff; }
+    .card-sub { font-size: 0.76rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      padding-top: 0.72rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    /* =====================================================================
+     * 4. VIEWER DRAWER (With X-Frame-Options/CSP Notice & Offline Panels)
+     * ===================================================================== */
+    .drawer {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      background: #06090e;
+    }
+
+    .drawer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.65rem 1.1rem;
+      background: var(--bg-slate);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-title { font-size: 0.92rem; font-weight: 800; color: var(--emerald-bright); }
+    .drawer-controls { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+
+    .drawer-notice {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.6rem 1.1rem;
+      background: rgba(245, 158, 11, 0.12);
+      border-bottom: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.78rem;
+    }
+
+    .drawer-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      overflow: auto;
+    }
+
+    .drawer-iframe {
+      width: 100%;
+      height: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: #070b10;
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 780px;
+      padding: 1.35rem;
+      border-radius: var(--radius-lg);
+      background: var(--bg-slate);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--emerald-bright);
+    }
+
+    .notes-area {
+      width: 100%;
+      min-height: 250px;
+      padding: 0.9rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #06090d;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+    }
+
+    .notes-area:focus { border-color: var(--emerald); }
+
+    .timer-readout {
+      font-size: 3.1rem;
+      font-weight: 900;
+      text-align: center;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quick-links-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .quick-link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      padding: 0.7rem 0.9rem;
+      border-radius: var(--radius-md);
+      background: #06090d;
+      border: 1px solid var(--border);
+    }
+
+    .game-canvas {
+      width: 100%;
+      max-width: 720px;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      background: #05080c;
+      display: block;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    .reflex-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      max-width: 420px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .reflex-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: #0a1017;
+      cursor: pointer;
+    }
+
+    .reflex-cell.active {
+      background: var(--emerald-bright);
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.55);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      z-index: 250;
+      padding: 0.6rem 1.15rem;
+      border-radius: 999px;
+      background: #0a151b;
+      border: 1px solid var(--emerald);
+      color: #ecfdf5;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-layer"></div>
+
+  <!-- 1. TOP BAR + COLLAPSIBLE PROXY/FERN POPOVER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">N2</div>
+        <span class="brand-name">NEXUS</span>
+        <span class="brand-pill">v2 Direct</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="clock">
+          <div class="clock-time" id="nexus-v2-time">--:--:--</div>
+          <div class="clock-date" id="nexus-v2-date">--/--/----</div>
+        </div>
+        <button type="button" class="btn btn-amber" id="btn-proxy-popover">Proxy / Fern</button>
+        <button type="button" class="btn btn-emerald" id="btn-export-v2">Export Standalone HTML</button>
+      </div>
+    </div>
+
+    <div class="proxy-popover hidden" id="proxy-popover">
+      <div class="proxy-panel">
+        <div class="proxy-row">
+          <label class="proxy-label" for="fern-prefix-input">Fern Prefix:</label>
+          <input
+            type="url"
+            class="proxy-input"
+            id="fern-prefix-input"
+            placeholder="https://your-fern-proxy.example/service?url="
+          />
+          <button type="button" class="btn btn-emerald" id="btn-save-fern">Save</button>
+          <button type="button" class="btn" id="btn-test-fern">Test</button>
+          <button type="button" class="btn" id="btn-clear-fern">Clear</button>
+        </div>
+        <div class="proxy-status" id="proxy-status">Status: Not configured (direct launches active)</div>
+        <p class="proxy-note">
+          AI &amp; LLM cards default to clean New Tab launches. Use <strong>Open in Fern</strong> when configured (supports <code>{url}</code> or append mode).
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. MAIN WORKSPACE (No Search Bar) -->
+  <main class="main" id="nexus-v2-main">
+    <nav class="tabs" id="nexus-v2-tabs" aria-label="Categories">
+      <button type="button" class="tab-btn active" data-tab="all">All</button>
+      <button type="button" class="tab-btn" data-tab="games">Games &amp; Portals</button>
+      <button type="button" class="tab-btn" data-tab="ai">AI &amp; LLMs</button>
+      <button type="button" class="tab-btn" data-tab="offline">Offline Mini-Apps</button>
+    </nav>
+
+    <section class="section-block" data-section="games">
+      <div class="section-head">
+        <h2 class="section-title"><span class="pip"></span>Games &amp; Portals</h2>
+        <span class="section-meta">Featured Genizy Math • ChromeOS HTML redirect shortcuts • Offline Canvas games</span>
+      </div>
+      <div class="grid" id="grid-v2-games"></div>
+    </section>
+
+    <section class="section-block" data-section="ai">
+      <div class="section-head">
+        <h2 class="section-title"><span class="pip amber"></span>AI &amp; LLMs</h2>
+        <span class="section-meta">Direct New Tab launch + optional Fern proxy + HTML shortcut</span>
+      </div>
+      <div class="grid" id="grid-v2-ai"></div>
+    </section>
+
+    <section class="section-block" data-section="offline">
+      <div class="section-head">
+        <h2 class="section-title"><span class="pip"></span>Offline Mini-Apps</h2>
+        <span class="section-meta">localStorage Notes, Scratchpad Timer &amp; Quick Links</span>
+      </div>
+      <div class="grid" id="grid-v2-offline"></div>
+    </section>
+  </main>
+
+  <!-- 3. VIEWER DRAWER / OFFLINE PANEL -->
+  <section class="drawer hidden" id="v2-drawer" aria-label="NEXUS v2 Viewer">
+    <div class="drawer-bar">
+      <span class="drawer-title" id="v2-drawer-title">Viewer</span>
+      <div class="drawer-controls">
+        <button type="button" class="btn btn-emerald hidden" id="v2-drawer-tab">Open in New Tab</button>
+        <button type="button" class="btn hidden" id="v2-drawer-reload">Reload</button>
+        <button type="button" class="btn btn-amber" id="v2-drawer-close">Close</button>
+      </div>
+    </div>
+    <div class="drawer-notice hidden" id="v2-drawer-notice">
+      <span>If this frame stays blank, the host blocks embedding via <strong>X-Frame-Options</strong> or <strong>CSP</strong>.</span>
+      <button type="button" class="btn btn-emerald" id="v2-notice-tab">Open in New Tab</button>
+    </div>
+    <div class="drawer-stage" id="v2-drawer-stage"></div>
+  </section>
+
+  <div class="toast" id="v2-toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const FERN_STORAGE_KEY = 'nexus_v2_fern_prefix';
+      const NOTES_STORAGE_KEY = 'nexus_v2_notes';
+      const TIMER_STORAGE_KEY = 'nexus_v2_scratch_seconds';
+      const LINKS_STORAGE_KEY = 'nexus_v2_quick_links';
+
+      const DATA = {
+        games: [
+          {
+            id: 'genizy-math',
+            title: 'Genizy Math',
+            sub: 'https://genizy-math.vercel.app/ • Featured portal with New Tab, Same Tab, Viewer, HTML Shortcut & Copy URL.',
+            badge: 'GM',
+            url: 'https://genizy-math.vercel.app/',
+            featured: true,
+            canEmbed: true,
+            sameTab: true,
+            shortcutFile: 'genizy-math-shortcut.html'
+          },
+          {
+            id: 'gx-launcher',
+            title: 'gx-launcher',
+            sub: 'gx-launcher.vercel.app • Web launcher portal',
+            badge: 'GX',
+            url: 'https://gx-launcher.vercel.app/',
+            canEmbed: true,
+            shortcutFile: 'gx-launcher-shortcut.html'
+          },
+          {
+            id: 'minecraft-web',
+            title: 'Minecraft Web',
+            sub: 'classic.minecraft.net • Browser build',
+            badge: 'MC',
+            url: 'https://classic.minecraft.net/',
+            canEmbed: true,
+            shortcutFile: 'minecraft-web-shortcut.html'
+          },
+          {
+            id: 'rivo',
+            title: 'RIVO',
+            sub: 'rivo.st • Discovery & streaming portal',
+            badge: 'RV',
+            url: 'https://rivo.st/',
+            canEmbed: true,
+            shortcutFile: 'rivo-shortcut.html'
+          },
+          {
+            id: 'reflex-grid',
+            title: 'Reflex Grid',
+            sub: 'Offline 3x3 reaction speed trainer',
+            badge: 'RFX',
+            game: 'reflex'
+          },
+          {
+            id: 'neon-pong',
+            title: 'Neon Pong',
+            sub: 'Offline Canvas paddle rally game',
+            badge: 'PNG',
+            game: 'pong'
+          },
+          {
+            id: 'dodge-pulse',
+            title: 'Dodge Pulse',
+            sub: 'Offline Canvas dodge & collect arcade',
+            badge: 'PLS',
+            game: 'dodge'
+          }
+        ],
+        ai: [
+          { id: 'gemini', title: 'Gemini', sub: 'gemini.google.com • Google AI', badge: 'AI', url: 'https://gemini.google.com/', shortcutFile: 'gemini-shortcut.html' },
+          { id: 'chatgpt', title: 'ChatGPT', sub: 'chatgpt.com • OpenAI assistant', badge: 'AI', url: 'https://chatgpt.com/', shortcutFile: 'chatgpt-shortcut.html' },
+          { id: 'claude', title: 'Claude', sub: 'claude.ai • Anthropic assistant', badge: 'AI', url: 'https://claude.ai/', shortcutFile: 'claude-shortcut.html' },
+          { id: 'perplexity', title: 'Perplexity', sub: 'perplexity.ai • Research engine', badge: 'AI', url: 'https://www.perplexity.ai/', shortcutFile: 'perplexity-shortcut.html' }
+        ],
+        offline: [
+          { id: 'notes', title: 'Notes', sub: 'Auto-saved localStorage notebook', badge: 'TXT', amber: true, app: 'notes' },
+          { id: 'scratch-timer', title: 'Scratchpad Timer', sub: 'Configurable focus countdown', badge: 'TMR', amber: true, app: 'timer' },
+          { id: 'quick-links', title: 'Quick Links', sub: 'Saved local bookmarks & copy helper', badge: 'LNK', amber: true, app: 'links' }
+        ]
+      };
+
+      // Toast helper
+      let toastTimer = null;
+      function toast(msg) {
+        try {
+          const el = document.getElementById('v2-toast');
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+        } catch (_) {}
+      }
+
+      // Clipboard helper (with execCommand fallback for iframes)
+      function copyText(text, label) {
+        try {
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            navigator.clipboard.writeText(text).then(
+              () => toast(`Copied ${label}`),
+              () => fallbackCopy(text, label)
+            );
+          } else {
+            fallbackCopy(text, label);
+          }
+        } catch (_) {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          toast(`Copied ${label}`);
+        } catch (_) {
+          toast('Copy unavailable in this browser');
+        }
+      }
+
+      // Clock
+      function updateClock() {
+        try {
+          const now = new Date();
+          const t = document.getElementById('nexus-v2-time');
+          const d = document.getElementById('nexus-v2-date');
+          if (t) t.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          if (d) d.textContent = now.toLocaleDateString();
+        } catch (_) {}
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Fern Proxy storage & popover
+      const proxyPopover = document.getElementById('proxy-popover');
+      const fernInput = document.getElementById('fern-prefix-input');
+      const proxyStatus = document.getElementById('proxy-status');
+
+      function getFernPrefix() {
+        try {
+          return (localStorage.getItem(FERN_STORAGE_KEY) || '').trim();
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function setProxyStatusText(msg) {
+        if (proxyStatus) proxyStatus.textContent = msg;
+      }
+
+      function buildFernUrl(targetUrl) {
+        const prefix = getFernPrefix();
+        if (!prefix) return '';
+        const encoded = encodeURIComponent(targetUrl);
+        return prefix.includes('{url}') ? prefix.replace('{url}', encoded) : prefix + encoded;
+      }
+
+      const initialFern = getFernPrefix();
+      if (fernInput) fernInput.value = initialFern;
+      setProxyStatusText(
+        initialFern
+          ? `Status: Active (${initialFern})`
+          : 'Status: Not configured (direct launches active)'
+      );
+
+      document.getElementById('btn-proxy-popover').addEventListener('click', () => {
+        if (!proxyPopover) return;
+        proxyPopover.classList.toggle('hidden');
+        if (!proxyPopover.classList.contains('hidden') && fernInput) fernInput.focus();
+      });
+
+      document.getElementById('btn-save-fern').addEventListener('click', () => {
+        const val = (fernInput && fernInput.value ? fernInput.value : '').trim();
+        try {
+          if (val) localStorage.setItem(FERN_STORAGE_KEY, val);
+          else localStorage.removeItem(FERN_STORAGE_KEY);
+        } catch (_) {}
+        setProxyStatusText(val ? `Status: Saved (${val})` : 'Status: Cleared');
+        renderGrids();
+        toast(val ? 'Saved Fern prefix' : 'Cleared Fern prefix');
+      });
+
+      document.getElementById('btn-test-fern').addEventListener('click', () => {
+        const testUrl = buildFernUrl('https://genizy-math.vercel.app/');
+        if (!testUrl) {
+          setProxyStatusText('Status: Enter a Fern prefix first');
+          toast('Enter a Fern prefix first');
+          return;
+        }
+        window.open(testUrl, '_blank', 'noopener,noreferrer');
+        setProxyStatusText('Status: Test tab launched');
+        toast('Opened Fern test tab');
+      });
+
+      document.getElementById('btn-clear-fern').addEventListener('click', () => {
+        if (fernInput) fernInput.value = '';
+        try { localStorage.removeItem(FERN_STORAGE_KEY); } catch (_) {}
+        setProxyStatusText('Status: Not configured (direct launches active)');
+        renderGrids();
+        toast('Cleared Fern prefix');
+      });
+
+      // ChromeOS-compatible HTML redirect shortcut
+      function downloadChromeOsShortcut(item) {
+        try {
+          const safeUrl = String(item.url || '').replace(/"/g, '&quot;');
+          const safeTitle = String(item.title || 'Shortcut').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="0;url=${safeUrl}" />
+  <title>${safeTitle} — ChromeOS Shortcut</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070b10;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif}
+    .card{max-width:440px;padding:28px;border-radius:16px;background:#101923;border:1px solid rgba(52,211,153,.4);text-align:center}
+    a{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;background:#10b981;color:#03150e;font-weight:800;text-decoration:none}
+    p{color:#94a3b8;font-size:.9rem;line-height:1.5}
+  </style>
+  <script>window.location.replace(${JSON.stringify(item.url)});<\/script>
+</head>
+<body>
+  <div class="card">
+    <h2>${safeTitle}</h2>
+    <p>Redirecting to <strong>${safeTitle}</strong>. Tip: press <strong>Ctrl+D</strong> to bookmark it in ChromeOS.</p>
+    <a href="${safeUrl}" rel="noopener noreferrer">Open Now</a>
+  </div>
+</body>
+</html>`;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const href = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = href;
+          a.download = item.shortcutFile || `${item.id}-shortcut.html`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(href), 1000);
+          toast(`Downloaded ${a.download}`);
+        } catch (_) {
+          toast('Shortcut download failed');
+        }
+      }
+
+      // Drawer management
+      const drawer = document.getElementById('v2-drawer');
+      const drawerTitle = document.getElementById('v2-drawer-title');
+      const drawerStage = document.getElementById('v2-drawer-stage');
+      const drawerNotice = document.getElementById('v2-drawer-notice');
+      const drawerTabBtn = document.getElementById('v2-drawer-tab');
+      const drawerReloadBtn = document.getElementById('v2-drawer-reload');
+
+      let cleanupList = [];
+      let drawerUrl = '';
+
+      function cleanupDrawer() {
+        cleanupList.forEach(fn => { try { fn(); } catch (_) {} });
+        cleanupList = [];
+        drawerUrl = '';
+        if (drawerStage) drawerStage.textContent = '';
+      }
+
+      function openDrawer(title, opts) {
+        cleanupDrawer();
+        drawerTitle.textContent = title;
+        drawerUrl = opts.url || '';
+        drawerTabBtn.classList.toggle('hidden', !drawerUrl);
+        drawerReloadBtn.classList.toggle('hidden', !opts.reloadable);
+        drawerNotice.classList.toggle('hidden', !opts.showNotice);
+        drawer.classList.remove('hidden');
+      }
+
+      document.getElementById('v2-drawer-close').addEventListener('click', () => {
+        cleanupDrawer();
+        drawer.classList.add('hidden');
+      });
+
+      const openDrawerTab = () => {
+        if (!drawerUrl) return;
+        window.open(drawerUrl, '_blank', 'noopener,noreferrer');
+        toast('Opened in new tab');
+      };
+      drawerTabBtn.addEventListener('click', openDrawerTab);
+      document.getElementById('v2-notice-tab').addEventListener('click', openDrawerTab);
+
+      drawerReloadBtn.addEventListener('click', () => {
+        const frame = drawerStage.querySelector('iframe');
+        if (frame && drawerUrl) {
+          frame.src = 'about:blank';
+          setTimeout(() => { frame.src = drawerUrl; }, 60);
+          toast('Reloaded viewer');
+        }
+      });
+
+      function openEmbedViewer(item) {
+        openDrawer(`${item.title} (Viewer)`, { url: item.url, reloadable: true, showNotice: true });
+        const iframe = document.createElement('iframe');
+        iframe.className = 'drawer-iframe';
+        iframe.src = item.url;
+        iframe.title = item.title;
+        iframe.allow = 'fullscreen; autoplay; encrypted-media';
+        iframe.referrerPolicy = 'no-referrer-when-downgrade';
+        drawerStage.appendChild(iframe);
+      }
+
+      // Offline Mini-Apps
+      function openMiniApp(kind) {
+        if (kind === 'notes') {
+          openDrawer('Notes (Offline)', {});
+          const panel = document.createElement('div');
+          panel.className = 'panel';
+          const hud = document.createElement('div');
+          hud.className = 'panel-hud';
+          hud.textContent = 'Auto-saved to localStorage';
+          const area = document.createElement('textarea');
+          area.className = 'notes-area';
+          area.placeholder = 'Write notes or reminders...';
+          try { area.value = localStorage.getItem(NOTES_STORAGE_KEY) || ''; } catch (_) {}
+          area.addEventListener('input', () => {
+            try { localStorage.setItem(NOTES_STORAGE_KEY, area.value); } catch (_) {}
+          });
+          panel.append(hud, area);
+          drawerStage.appendChild(panel);
+        } else if (kind === 'timer') {
+          openDrawer('Scratchpad Timer (Offline)', {});
+          const panel = document.createElement('div');
+          panel.className = 'panel';
+          panel.style.maxWidth = '420px';
+          let savedSec = 1500;
+          try {
+            const raw = Number(localStorage.getItem(TIMER_STORAGE_KEY));
+            if (Number.isFinite(raw) && raw > 0) savedSec = raw;
+          } catch (_) {}
+          let remaining = savedSec;
+          let interval = null;
+          const readout = document.createElement('div');
+          readout.className = 'timer-readout';
+          const render = () => {
+            const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+            const s = String(remaining % 60).padStart(2, '0');
+            readout.textContent = `${m}:${s}`;
+          };
+          render();
+          const controls = document.createElement('div');
+          controls.className = 'proxy-row';
+          controls.style.justifyContent = 'center';
+          const startBtn = document.createElement('button');
+          startBtn.type = 'button';
+          startBtn.className = 'btn btn-emerald';
+          startBtn.textContent = 'Start';
+          const plusBtn = document.createElement('button');
+          plusBtn.type = 'button';
+          plusBtn.className = 'btn';
+          plusBtn.textContent = '+5m';
+          const resetBtn = document.createElement('button');
+          resetBtn.type = 'button';
+          resetBtn.className = 'btn';
+          resetBtn.textContent = 'Reset';
+
+          startBtn.addEventListener('click', () => {
+            if (interval) {
+              clearInterval(interval);
+              interval = null;
+              startBtn.textContent = 'Resume';
+              return;
+            }
+            startBtn.textContent = 'Pause';
+            interval = setInterval(() => {
+              if (remaining > 0) {
+                remaining--;
+                render();
+              } else {
+                clearInterval(interval);
+                interval = null;
+                toast('Timer finished');
+              }
+            }, 1000);
+          });
+          plusBtn.addEventListener('click', () => {
+            remaining += 300;
+            try { localStorage.setItem(TIMER_STORAGE_KEY, String(remaining)); } catch (_) {}
+            render();
+          });
+          resetBtn.addEventListener('click', () => {
+            clearInterval(interval);
+            interval = null;
+            remaining = 1500;
+            startBtn.textContent = 'Start';
+            render();
+          });
+          cleanupList.push(() => clearInterval(interval));
+          controls.append(startBtn, plusBtn, resetBtn);
+          panel.append(readout, controls);
+          drawerStage.appendChild(panel);
+        } else if (kind === 'links') {
+          openDrawer('Quick Links (Offline)', {});
+          const panel = document.createElement('div');
+          panel.className = 'panel';
+          const form = document.createElement('div');
+          form.className = 'proxy-row';
+          const titleInput = document.createElement('input');
+          titleInput.className = 'proxy-input';
+          titleInput.placeholder = 'Label (e.g. Genizy Math)';
+          const urlInput = document.createElement('input');
+          urlInput.className = 'proxy-input';
+          urlInput.placeholder = 'https://...';
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'btn btn-emerald';
+          addBtn.textContent = 'Add';
+          const listEl = document.createElement('div');
+          listEl.className = 'quick-links-list';
+
+          const loadLinks = () => {
+            try {
+              const parsed = JSON.parse(localStorage.getItem(LINKS_STORAGE_KEY) || '[]');
+              return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+              return [];
+            }
+          };
+
+          const renderLinks = () => {
+            listEl.textContent = '';
+            const items = loadLinks();
+            if (!items.length) {
+              const empty = document.createElement('div');
+              empty.className = 'proxy-note';
+              empty.textContent = 'No saved links yet.';
+              listEl.appendChild(empty);
+              return;
+            }
+            items.forEach((lnk, idx) => {
+              const row = document.createElement('div');
+              row.className = 'quick-link-row';
+              const span = document.createElement('span');
+              span.textContent = `${lnk.title} — ${lnk.url}`;
+              const openB = document.createElement('button');
+              openB.type = 'button';
+              openB.className = 'btn btn-emerald';
+              openB.textContent = 'Open';
+              openB.addEventListener('click', () => window.open(lnk.url, '_blank', 'noopener,noreferrer'));
+              const delB = document.createElement('button');
+              delB.type = 'button';
+              delB.className = 'btn';
+              delB.textContent = 'Remove';
+              delB.addEventListener('click', () => {
+                const next = loadLinks().filter((_, i) => i !== idx);
+                try { localStorage.setItem(LINKS_STORAGE_KEY, JSON.stringify(next)); } catch (_) {}
+                renderLinks();
+              });
+              row.append(span, openB, delB);
+              listEl.appendChild(row);
+            });
+          };
+
+          addBtn.addEventListener('click', () => {
+            const label = titleInput.value.trim();
+            const href = urlInput.value.trim();
+            if (!/^https?:\/\//i.test(href)) {
+              toast('Enter a valid http(s) URL');
+              return;
+            }
+            const next = loadLinks();
+            next.unshift({ title: label || href, url: href });
+            try { localStorage.setItem(LINKS_STORAGE_KEY, JSON.stringify(next)); } catch (_) {}
+            titleInput.value = '';
+            urlInput.value = '';
+            renderLinks();
+          });
+
+          renderLinks();
+          form.append(titleInput, urlInput, addBtn);
+          panel.append(form, listEl);
+          drawerStage.appendChild(panel);
+        }
+      }
+
+      // Offline Canvas Games (Reflex Grid, Neon Pong, Dodge Pulse)
+      function openOfflineGame(kind) {
+        if (kind === 'reflex') {
+          openDrawer('Reflex Grid (Offline)', {});
+          const panel = document.createElement('div');
+          panel.className = 'panel';
+          const hud = document.createElement('div');
+          hud.className = 'panel-hud';
+          let score = 0;
+          let active = Math.floor(Math.random() * 9);
+          hud.textContent = 'Score: 0 • Tap the glowing tile';
+          const controls = document.createElement('div');
+          controls.className = 'proxy-row';
+          const restartBtn = document.createElement('button');
+          restartBtn.type = 'button';
+          restartBtn.className = 'btn';
+          restartBtn.textContent = 'Restart';
+          controls.appendChild(restartBtn);
+          hud.appendChild(controls);
+
+          const grid = document.createElement('div');
+          grid.className = 'reflex-grid';
+          const cells = [];
+          const pickNext = () => {
+            cells.forEach(c => c.classList.remove('active'));
+            active = Math.floor(Math.random() * 9);
+            cells[active].classList.add('active');
+          };
+          for (let i = 0; i < 9; i++) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'reflex-cell';
+            b.addEventListener('click', () => {
+              if (i === active) {
+                score++;
+                hud.firstChild.textContent = `Score: ${score} • Nice!`;
+                pickNext();
+              }
+            });
+            cells.push(b);
+            grid.appendChild(b);
+          }
+          restartBtn.addEventListener('click', () => {
+            score = 0;
+            hud.firstChild.textContent = 'Score: 0 • Tap the glowing tile';
+            pickNext();
+          });
+          pickNext();
+          panel.append(hud, grid);
+          drawerStage.appendChild(panel);
+          return;
+        }
+
+        openDrawer(kind === 'pong' ? 'Neon Pong (Offline)' : 'Dodge Pulse (Offline)', {});
+        const panel = document.createElement('div');
+        panel.className = 'panel';
+        const hud = document.createElement('div');
+        hud.className = 'panel-hud';
+        const statusSpan = document.createElement('span');
+        const restartBtn = document.createElement('button');
+        restartBtn.type = 'button';
+        restartBtn.className = 'btn';
+        restartBtn.textContent = 'Restart';
+        hud.append(statusSpan, restartBtn);
+
+        const canvas = document.createElement('canvas');
+        canvas.className = 'game-canvas';
+        canvas.width = 640;
+        canvas.height = 400;
+        panel.append(hud, canvas);
+        drawerStage.appendChild(panel);
+        const ctx = canvas.getContext('2d');
+
+        if (kind === 'pong') {
+          let playerY = 165, aiY = 165, ballX = 320, ballY = 200, vx = 4.6, vy = 3.2, pScore = 0, aiScore = 0, raf = 0;
+          const resetPong = () => {
+            playerY = 165; aiY = 165; ballX = 320; ballY = 200; vx = 4.6; vy = 3.2; pScore = 0; aiScore = 0;
+          };
+          restartBtn.addEventListener('click', resetPong);
+          statusSpan.textContent = 'You: 0 • AI: 0 • Move pointer or W/S / Up/Down';
+          const onKey = e => {
+            if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') playerY = Math.max(10, playerY - 26);
+            if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') playerY = Math.min(canvas.height - 80, playerY + 26);
+          };
+          const onMove = e => {
+            const rect = canvas.getBoundingClientRect();
+            playerY = (e.clientY - rect.top) * (canvas.height / rect.width) - 35;
+          };
+          window.addEventListener('keydown', onKey);
+          canvas.addEventListener('pointermove', onMove);
+          const loop = () => {
+            ballX += vx;
+            ballY += vy;
+            if (ballY < 10 || ballY > canvas.height - 10) vy = -vy;
+            if (ballX < 34 && ballY > playerY && ballY < playerY + 72) vx = Math.abs(vx);
+            if (ballX > canvas.width - 34 && ballY > aiY && ballY < aiY + 72) vx = -Math.abs(vx);
+            if (ballX < 0) { aiScore++; ballX = 320; ballY = 200; vx = 4.6; }
+            if (ballX > canvas.width) { pScore++; ballX = 320; ballY = 200; vx = -4.6; }
+            aiY += Math.sign(ballY - (aiY + 35)) * 3.1;
+            statusSpan.textContent = `You: ${pScore} • AI: ${aiScore} • Move pointer or W/S / Up/Down`;
+            ctx.fillStyle = '#05080c';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#34d399';
+            ctx.fillRect(20, playerY, 12, 72);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(canvas.width - 32, aiY, 12, 72);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.beginPath();
+            ctx.arc(ballX, ballY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            raf = requestAnimationFrame(loop);
+          };
+          raf = requestAnimationFrame(loop);
+          cleanupList.push(() => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('keydown', onKey);
+            canvas.removeEventListener('pointermove', onMove);
+          });
+        } else {
+          let playerX = 320, score = 0, raf = 0;
+          const blocks = [
+            { x: 140, y: -20, vy: 4.5, kind: 'hazard' },
+            { x: 420, y: -180, vy: 5.2, kind: 'hazard' },
+            { x: 280, y: -90, vy: 3.6, kind: 'pulse' }
+          ];
+          const resetDodge = () => {
+            playerX = 320; score = 0;
+            blocks.forEach((b, i) => { b.y = -30 - i * 80; b.x = 40 + Math.random() * (canvas.width - 80); });
+          };
+          restartBtn.addEventListener('click', resetDodge);
+          statusSpan.textContent = 'Score: 0 • Dodge amber pulses, grab emerald orbs';
+          const onKey = e => {
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') playerX = Math.max(24, playerX - 28);
+            if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') playerX = Math.min(canvas.width - 24, playerX + 28);
+          };
+          const onMove = e => {
+            const rect = canvas.getBoundingClientRect();
+            playerX = (e.clientX - rect.left) * (canvas.width / rect.width);
+          };
+          window.addEventListener('keydown', onKey);
+          canvas.addEventListener('pointermove', onMove);
+          const loop = () => {
+            ctx.fillStyle = '#05080c';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(playerX - 18, canvas.height - 34, 36, 16);
+            blocks.forEach(b => {
+              b.y += b.vy;
+              if (b.y > canvas.height) {
+                b.y = -24;
+                b.x = 30 + Math.random() * (canvas.width - 60);
+              }
+              if (Math.abs(b.x - playerX) < 30 && b.y > canvas.height - 54) {
+                if (b.kind === 'pulse') score += 15;
+                else score = 0;
+                b.y = -30;
+                b.x = 30 + Math.random() * (canvas.width - 60);
+              }
+              ctx.fillStyle = b.kind === 'pulse' ? '#34d399' : '#f59e0b';
+              ctx.fillRect(b.x - 16, b.y, 32, 18);
+            });
+            statusSpan.textContent = `Score: ${score} • Dodge amber pulses, grab emerald orbs`;
+            raf = requestAnimationFrame(loop);
+          };
+          raf = requestAnimationFrame(loop);
+          cleanupList.push(() => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('keydown', onKey);
+            canvas.removeEventListener('pointermove', onMove);
+          });
+        }
+      }
+
+      // Card rendering + delegated event handling
+      const ACTION_MAP = new Map();
+      let actionSeq = 0;
+
+      function registerAction(fn) {
+        const key = `act_${++actionSeq}`;
+        ACTION_MAP.set(key, fn);
+        return key;
+      }
+
+      function createCard(item) {
+        const card = document.createElement('article');
+        card.className = item.featured ? 'card featured' : 'card';
+
+        const top = document.createElement('div');
+        top.className = 'card-top';
+        const badge = document.createElement('div');
+        badge.className = item.amber ? 'badge amber' : 'badge';
+        badge.textContent = item.badge;
+        const meta = document.createElement('div');
+        const title = document.createElement('div');
+        title.className = 'card-title';
+        title.textContent = item.title;
+        const sub = document.createElement('div');
+        sub.className = 'card-sub';
+        sub.textContent = item.sub;
+        meta.append(title, sub);
+        top.append(badge, meta);
+        card.appendChild(top);
+
+        const actions = document.createElement('div');
+        actions.className = 'card-actions';
+
+        const addBtn = (label, cls, fn) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `btn ${cls || ''}`.trim();
+          btn.textContent = label;
+          btn.dataset.actionKey = registerAction(fn);
+          actions.appendChild(btn);
+        };
+
+        if (item.game) {
+          addBtn('Play Offline', 'btn-emerald', () => openOfflineGame(item.game));
+        } else if (item.app) {
+          addBtn('Open App', 'btn-emerald', () => openMiniApp(item.app));
+        } else if (item.url && !item.canEmbed) {
+          // AI & LLMs: direct New Tab launch + optional Fern + HTML shortcut
+          addBtn('New Tab', 'btn-emerald', () => {
+            window.open(item.url, '_blank', 'noopener,noreferrer');
+            toast(`Opened ${item.title}`);
+          });
+          if (getFernPrefix()) {
+            addBtn('Open in Fern', 'btn-amber', () => {
+              const p = buildFernUrl(item.url);
+              if (!p) return;
+              window.open(p, '_blank', 'noopener,noreferrer');
+              toast(`Opened ${item.title} via Fern`);
+            });
+          }
+          addBtn('Download HTML Shortcut', '', () => downloadChromeOsShortcut(item));
+        } else if (item.url && item.canEmbed) {
+          addBtn('New Tab', 'btn-emerald', () => {
+            window.open(item.url, '_blank', 'noopener,noreferrer');
+            toast(`Opened ${item.title}`);
+          });
+          if (item.sameTab) {
+            addBtn('Same Tab', 'btn-amber', () => {
+              toast(`Opening ${item.title}...`);
+              window.location.assign(item.url);
+            });
+          }
+          addBtn('Viewer', '', () => openEmbedViewer(item));
+          addBtn('Download HTML Shortcut', '', () => downloadChromeOsShortcut(item));
+          if (item.featured) {
+            addBtn('Copy URL', '', () => copyText(item.url, item.title));
+          }
+        }
+
+        card.appendChild(actions);
+        return card;
+      }
+
+      function renderGrids() {
+        ACTION_MAP.clear();
+        actionSeq = 0;
+        const entries = [
+          ['grid-v2-games', DATA.games],
+          ['grid-v2-ai', DATA.ai],
+          ['grid-v2-offline', DATA.offline]
+        ];
+        entries.forEach(([id, list]) => {
+          const grid = document.getElementById(id);
+          if (!grid) return;
+          grid.textContent = '';
+          list.forEach(item => grid.appendChild(createCard(item)));
+        });
+      }
+      renderGrids();
+
+      const mainEl = document.getElementById('nexus-v2-main');
+      if (mainEl) {
+        mainEl.addEventListener('click', e => {
+          const btn = e.target.closest('[data-action-key]');
+          if (!btn) return;
+          const fn = ACTION_MAP.get(btn.dataset.actionKey);
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      // Tabs
+      const tabButtons = Array.from(document.querySelectorAll('#nexus-v2-tabs .tab-btn'));
+      const sectionBlocks = Array.from(document.querySelectorAll('.section-block'));
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabButtons.forEach(b => b.classList.toggle('active', b === btn));
+          sectionBlocks.forEach(sec => {
+            sec.classList.toggle('hidden', target !== 'all' && sec.dataset.section !== target);
+          });
+        });
+      });
+
+      // Standalone HTML Blob exporter
+      document.getElementById('btn-export-v2').addEventListener('click', () => {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const d = clone.querySelector('#v2-drawer');
+          if (d) d.classList.add('hidden');
+          const stage = clone.querySelector('#v2-drawer-stage');
+          if (stage) stage.textContent = '';
+          const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const href = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = href;
+          a.download = 'nexus-v2.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(href), 1000);
+          toast('Exported nexus-v2.html');
+        } catch (_) {
+          toast('Export failed in this browser');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
