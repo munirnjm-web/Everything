@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RIVO — All-in-One Dark Portal</title>
+  <style>
+    /* =====================================================================
+     * 1. RESET & DESIGN TOKENS (100% Zero External Dependencies)
+     * ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-obsidian: #0b1020;
+      --bg-deep: #070a14;
+      --surface-glass: rgba(19, 27, 49, 0.68);
+      --surface-hover: rgba(28, 39, 70, 0.85);
+      --border-glass: rgba(255, 255, 255, 0.09);
+      --accent: #ff4d6d;
+      --accent-dark: #e11d48;
+      --accent-glow: rgba(255, 77, 109, 0.28);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --radius: 1rem;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Ambient Glow & Subtle Grid Backdrop */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(255, 77, 109, 0.14) 0%, rgba(11, 16, 32, 0) 45%),
+        radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.1) 0%, rgba(11, 16, 32, 0) 45%),
+        radial-gradient(circle at 50% 88%, rgba(168, 85, 247, 0.09) 0%, rgba(11, 16, 32, 0) 50%);
+    }
+
+    .grid-texture {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* =====================================================================
+     * 2. STICKY TOP HEADER BAR
+     * ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      background: rgba(7, 10, 20, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .topbar-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-left, .header-center, .header-right {
+      display: flex;
+      align-items: center;
+    }
+    .header-left { justify-content: flex-start; }
+    .header-center { justify-content: center; }
+    .header-right { justify-content: flex-end; }
+
+    .rivo-wordmark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #fff;
+      text-shadow: 0 0 24px var(--accent-glow);
+      user-select: none;
+    }
+
+    .rivo-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .clock-box {
+      text-align: right;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-time {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .clock-date {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.9rem;
+      border-radius: 0.65rem;
+      border: 1px solid var(--border-glass);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    /* =====================================================================
+     * 3. MAIN HUB LAYOUT, FERN BAR, SEARCH & CARDS
+     * ===================================================================== */
+    .main-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+    }
+
+    .fern-bar-inner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.7rem 1rem;
+      border-radius: 0.9rem;
+      border: 1px solid var(--border-glass);
+      background: var(--surface-glass);
+      backdrop-filter: blur(16px);
+    }
+
+    .fern-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .fern-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 0.45rem 0.75rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border-glass);
+      background: rgba(7, 10, 20, 0.75);
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+    }
+
+    .fern-input:focus { border-color: rgba(255, 77, 109, 0.65); }
+
+    .search-wrap {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .search-box {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    #portal-search {
+      width: 100%;
+      padding: 0.85rem 1rem 0.85rem 2.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-glass);
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      color: var(--text-main);
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    #portal-search:focus {
+      border-color: rgba(255, 77, 109, 0.65);
+      background: var(--surface-hover);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.95rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .section-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .section-accent {
+      width: 4px;
+      height: 16px;
+      border-radius: 99px;
+      background: var(--accent);
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 1rem;
+    }
+
+    .portal-card {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 1.1rem 1.15rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-glass);
+      background: var(--surface-glass);
+      backdrop-filter: blur(18px);
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .portal-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 77, 109, 0.55);
+      background: var(--surface-hover);
+    }
+
+    .portal-card-top {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      width: 100%;
+    }
+
+    .card-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 0.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: rgba(255, 77, 109, 0.14);
+      border: 1px solid rgba(255, 77, 109, 0.3);
+      color: var(--accent);
+    }
+
+    .card-info { min-width: 0; flex: 1; }
+    .card-name {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-url {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .portal-card-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+      padding-top: 0.55rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .card-action-btn {
+      padding: 0.32rem 0.6rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border-glass);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-size: 0.71rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .card-action-btn:hover {
+      background: rgba(255, 77, 109, 0.22);
+      border-color: rgba(255, 77, 109, 0.55);
+    }
+
+    /* =====================================================================
+     * 4. FULL-VIEWPORT SAME-TAB IFRAME VIEWER
+     * ===================================================================== */
+    .viewer-shell {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-deep);
+    }
+
+    .viewer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      padding: 0.45rem 0.9rem;
+      background: rgba(11, 16, 32, 0.96);
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .viewer-group {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .viewer-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      padding: 0 0.4rem;
+    }
+
+    .viewer-restore-btn {
+      position: fixed;
+      top: 0.55rem;
+      right: 0.75rem;
+      z-index: 120;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 77, 109, 0.45);
+      background: rgba(11, 16, 32, 0.92);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .viewer-frame-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      background: var(--bg-deep);
+    }
+
+    #portal-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: var(--bg-deep);
+    }
+
+    .viewer-notice {
+      position: absolute;
+      left: 50%;
+      bottom: 1.25rem;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      padding: 0.65rem 1rem;
+      border-radius: 0.85rem;
+      border: 1px solid rgba(255, 77, 109, 0.45);
+      background: rgba(11, 16, 32, 0.95);
+      color: #f8fafc;
+      font-size: 0.8rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .iframe-fallback {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at 50% 30%, rgba(255, 77, 109, 0.14) 0%, rgba(7, 10, 20, 0.96) 65%);
+    }
+
+    .fallback-card {
+      width: 100%;
+      max-width: 440px;
+      padding: 2rem 1.75rem;
+      border-radius: 1.25rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(19, 27, 49, 0.9);
+      text-align: center;
+    }
+
+    .fallback-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 0.5rem;
+    }
+
+    .fallback-desc {
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      margin-bottom: 1.4rem;
+    }
+
+    .fallback-actions {
+      display: flex;
+      justify-content: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 200;
+      padding: 0.55rem 1.05rem;
+      border-radius: 0.65rem;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+  <div class="grid-texture"></div>
+
+  <header class="topbar" id="main-header">
+    <div class="topbar-inner">
+      <div class="header-left">
+        <button type="button" class="btn btn-accent" id="btn-download-html">Download HTML</button>
+      </div>
+      <div class="header-center">
+        <div class="rivo-wordmark">
+          <span class="rivo-dot"></span>
+          <span>RIVO</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="clock-box">
+          <div class="clock-time" id="live-time">--:--:--</div>
+          <div class="clock-date" id="live-date">--/--/----</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap" id="hub-main">
+    <div class="fern-bar-inner" aria-label="Fern Proxy Settings">
+      <label class="fern-label" for="fern-proxy-input">Fern Proxy Prefix:</label>
+      <input
+        type="url"
+        class="fern-input"
+        id="fern-proxy-input"
+        placeholder="https://fern-proxy.example/service?url="
+      />
+      <button type="button" class="btn" id="btn-save-fern">Save Fern</button>
+    </div>
+
+    <section class="portal-section">
+      <div class="section-head">
+        <h2 class="section-title"><span class="section-accent"></span><span>Movies &amp; Discovery</span></h2>
+      </div>
+      <div class="cards-grid" id="grid-movies"></div>
+    </section>
+
+    <section class="portal-section">
+      <div class="section-head">
+        <h2 class="section-title"><span class="section-accent"></span><span>Games &amp; Portals</span></h2>
+      </div>
+      <div class="cards-grid" id="grid-games"></div>
+    </section>
+
+    <section class="portal-section">
+      <div class="section-head">
+        <h2 class="section-title"><span class="section-accent"></span><span>AI &amp; LLMs</span></h2>
+      </div>
+      <div class="cards-grid" id="grid-ai"></div>
+    </section>
+
+    <section class="portal-section">
+      <div class="section-head">
+        <h2 class="section-title"><span class="section-accent"></span><span>Search &amp; Utilities</span></h2>
+      </div>
+      <div class="cards-grid" id="grid-utils"></div>
+    </section>
+
+    <div class="empty-state hidden" id="empty-state">No matching portals found.</div>
+  </main>
+
+  <section class="viewer-shell hidden" id="viewer-shell" aria-label="Embedded Site Viewer">
+    <div class="viewer-bar" id="viewer-bar">
+      <div class="viewer-group">
+        <button type="button" class="btn" id="btn-back-hub">Back to Hub</button>
+        <span class="viewer-label" id="viewer-title">Portal</span>
+      </div>
+      <div class="viewer-group">
+        <button type="button" class="btn" id="btn-open-new-tab">Open in New Tab</button>
+        <button type="button" class="btn hidden" id="btn-viewer-fern">Open in Fern</button>
+        <button type="button" class="btn" id="btn-try-frame">Try Frame</button>
+        <button type="button" class="btn" id="btn-retry">Retry</button>
+        <button type="button" class="btn" id="btn-fullscreen">Fullscreen</button>
+        <button type="button" class="btn" id="btn-collapse-bar">Hide Bar</button>
+      </div>
+    </div>
+
+    <button type="button" class="viewer-restore-btn hidden" id="btn-restore-bar">Show Bar</button>
+
+    <div class="viewer-frame-wrap">
+      <iframe
+        id="portal-iframe"
+        title="RIVO Embedded Viewer"
+        allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+
+      <div class="viewer-notice hidden" id="viewer-notice" role="status">
+        <span id="viewer-notice-text">Frame taking a while or blocked by the host.</span>
+        <div class="viewer-group">
+          <button type="button" class="btn btn-accent" id="btn-notice-open">Open in New Tab</button>
+          <button type="button" class="btn" id="btn-notice-retry">Retry</button>
+        </div>
+      </div>
+
+      <div class="iframe-fallback hidden" id="iframe-fallback" role="alert">
+        <div class="fallback-card">
+          <div class="fallback-title" id="fallback-title">Site Blocked Inside Frame</div>
+          <p class="fallback-desc">
+            This site restricts iframe embedding via X-Frame-Options or CSP headers. Open it directly in a new tab to view it normally.
+          </p>
+          <div class="fallback-actions">
+            <button type="button" class="btn btn-accent" id="btn-fallback-open">Open Directly</button>
+            <button type="button" class="btn" id="btn-fallback-back">Back to Hub</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite">Saved index.html</div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SECTIONS = {
+        'grid-movies': [
+          { name: 'RIVO', url: 'https://rivo.st/', label: 'rivo.st', icon: 'play', mode: 'auto', category: 'movies' },
+          { name: 'RIVO Downloads', url: 'https://rivo.st/download', label: 'rivo.st/download', icon: 'download', mode: 'direct', category: 'movies', downloadUrl: 'https://rivo.st/download', downloadLabel: 'Download Client' },
+          { name: 'TMDB Discovery', url: 'https://www.themoviedb.org/', label: 'themoviedb.org', icon: 'film', mode: 'auto', category: 'movies' },
+          { name: 'JustWatch', url: 'https://www.justwatch.com/', label: 'justwatch.com', icon: 'search', mode: 'auto', category: 'movies' },
+          { name: 'Tubi Free TV', url: 'https://tubitv.com/', label: 'tubitv.com', icon: 'tv', mode: 'auto', category: 'movies' },
+          { name: 'Pluto TV', url: 'https://pluto.tv/', label: 'pluto.tv', icon: 'play', mode: 'auto', category: 'movies' }
+        ],
+        'grid-games': [
+          { name: 'genizy-math', url: 'https://genizy-math.vercel.app/', label: 'genizy-math.vercel.app', icon: 'gamepad', mode: 'embed', category: 'games', shortcutHtml: true, downloadLabel: 'Launcher HTML' },
+          { name: 'gx-launcher', url: 'https://gx-launcher.vercel.app/', label: 'gx-launcher', icon: 'rocket', mode: 'embed', category: 'games', shortcutHtml: true, downloadLabel: 'Launcher HTML' },
+          { name: 'Minecraft 26.3 Web', url: 'https://classic.minecraft.net/', label: 'Minecraft Web', icon: 'cube', mode: 'auto', category: 'games', downloadUrl: 'https://classic.minecraft.net/', shortcutHtml: true, downloadLabel: 'Launcher HTML' }
+        ],
+        'grid-ai': [
+          { name: 'Gemini', url: 'https://gemini.google.com/', label: 'gemini.google.com', icon: 'star', mode: 'direct', category: 'ai', shortcutHtml: true, downloadLabel: 'Launcher HTML' },
+          { name: 'ChatGPT', url: 'https://chatgpt.com/', label: 'chatgpt.com', icon: 'spark', mode: 'direct', category: 'ai', shortcutHtml: true, downloadLabel: 'Launcher HTML' },
+          { name: 'Claude', url: 'https://claude.ai/', label: 'claude.ai', icon: 'brain', mode: 'direct', category: 'ai', shortcutHtml: true, downloadLabel: 'Launcher HTML' },
+          { name: 'Perplexity', url: 'https://www.perplexity.ai/', label: 'perplexity.ai', icon: 'compass', mode: 'direct', category: 'ai', shortcutHtml: true, downloadLabel: 'Launcher HTML' }
+        ],
+        'grid-utils': [
+          { name: 'YouTube', url: 'https://www.youtube.com/', label: 'youtube.com', icon: 'youtube', mode: 'direct', category: 'utils' },
+          { name: 'DuckDuckGo', url: 'https://duckduckgo.com/', label: 'duckduckgo.com', icon: 'search', mode: 'auto', category: 'utils' },
+          { name: 'GitHub', url: 'https://github.com/', label: 'github.com', icon: 'code', mode: 'direct', category: 'utils' }
+        ]
+      };
+
+      const ICON_PATHS = {
+        play: '<polygon points="6 4 20 12 6 20 6 4"></polygon>',
+        download: '<path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"></path>',
+        film: '<rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M3 12h18"></path>',
+        search: '<circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path>',
+        tv: '<rect x="2" y="7" width="20" height="13" rx="2"></rect><path d="M8 3l4 4 4-4"></path>',
+        gamepad: '<rect x="2" y="6" width="20" height="12" rx="4"></rect><path d="M6 12h4M8 10v4M15 12h.01M18 11h.01"></path>',
+        rocket: '<path d="M12 3c4.5 1.5 7 5 7 9l-4 4-6-6 3-7z"></path><path d="M5 19l3-3"></path>',
+        cube: '<path d="M12 2l9 5v10l-9 5-9-5V7l9-5z"></path>',
+        star: '<polygon points="12 2 15 9 22 9.5 16.5 14 18.2 21 12 17.2 5.8 21 7.5 14 2 9.5 9 9 12 2"></polygon>',
+        spark: '<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6z"></path>',
+        brain: '<circle cx="12" cy="12" r="8"></circle><path d="M12 4v16M8 12h8"></path>',
+        compass: '<circle cx="12" cy="12" r="9"></circle><polygon points="16 8 13 13 8 16 11 11 16 8"></polygon>',
+        youtube: '<rect x="2" y="5" width="20" height="14" rx="4"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon>',
+        code: '<path d="M8 9l-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"></path>'
+      };
+
+      function getIconSvg(name) {
+        const body = ICON_PATHS[name] || ICON_PATHS.play;
+        return `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+      }
+
+      // Toast
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      // Fern Proxy
+      const FERN_KEY = 'rivo_fern_proxy_prefix';
+      const DEFAULT_FERN = 'https://fern-proxy.example/service?url=';
+      const fernInput = document.getElementById('fern-proxy-input');
+
+      function getFernPrefix() {
+        try {
+          return (localStorage.getItem(FERN_KEY) || '').trim() || DEFAULT_FERN;
+        } catch (_) {
+          return DEFAULT_FERN;
+        }
+      }
+
+      function buildFernUrl(targetUrl) {
+        const prefix = getFernPrefix();
+        return prefix.includes('{url}')
+          ? prefix.replace('{url}', encodeURIComponent(targetUrl))
+          : prefix + encodeURIComponent(targetUrl);
+      }
+
+      fernInput.value = getFernPrefix();
+      document.getElementById('btn-save-fern').addEventListener('click', () => {
+        const val = (fernInput.value || '').trim() || DEFAULT_FERN;
+        fernInput.value = val;
+        try { localStorage.setItem(FERN_KEY, val); } catch (_) {}
+        showToast('Saved Fern proxy prefix');
+      });
+
+      function downloadLauncherHtml(item) {
+        const safeName = item.name.replace(/[^a-z0-9-_]+/gi, '-').toLowerCase();
+        const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${item.name} — RIVO Launcher</title>
+  <style>body{background:#0b1020;color:#f8fafc;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0}.card{background:#131b31;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:28px;max-width:420px;text-align:center}a{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;background:#ff4d6d;color:#fff;text-decoration:none;font-weight:700}</style>
+</head>
+<body>
+  <div class="card">
+    <h2>${item.name}</h2>
+    <p>Web shortcut only—hosted AI chats cannot be downloaded as offline models.</p>
+    <a href="${item.url}" rel="noopener noreferrer">Open ${item.label}</a>
+  </div>
+</body>
+</html>`;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${safeName}-launcher.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Downloaded ${safeName}-launcher.html`);
+      }
+
+      // Render cards safely via DOM
+      Object.entries(SECTIONS).forEach(([gridId, items]) => {
+        const container = document.getElementById(gridId);
+        container.innerHTML = '';
+        items.forEach(item => {
+          const card = document.createElement('div');
+          card.className = 'portal-card';
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          card.dataset.name = item.name;
+          card.dataset.url = item.url;
+          card.dataset.mode = item.mode || 'auto';
+          card.dataset.category = item.category || '';
+          card.dataset.search = `${item.name} ${item.label}`.toLowerCase();
+
+          const top = document.createElement('div');
+          top.className = 'portal-card-top';
+
+          const icon = document.createElement('div');
+          icon.className = 'card-icon';
+          icon.innerHTML = getIconSvg(item.icon);
+
+          const info = document.createElement('div');
+          info.className = 'card-info';
+          const nameEl = document.createElement('div');
+          nameEl.className = 'card-name';
+          nameEl.textContent = item.name;
+          const urlEl = document.createElement('div');
+          urlEl.className = 'card-url';
+          urlEl.textContent = `${item.label} • ${item.mode || 'auto'}`;
+          info.append(nameEl, urlEl);
+          top.append(icon, info);
+          card.appendChild(top);
+          const hasFern = true;
+          const hasDl = Boolean(item.downloadUrl || item.shortcutHtml);
+          if (hasFern || hasDl) {
+            const actions = document.createElement('div');
+            actions.className = 'portal-card-actions';
+            if (hasFern) {
+              const fb = document.createElement('button');
+              fb.type = 'button';
+              fb.className = 'card-action-btn';
+              fb.dataset.action = 'fern';
+              fb.dataset.url = item.url;
+              fb.dataset.name = item.name;
+              fb.dataset.category = item.category || '';
+              fb.textContent = 'Open in Fern';
+              actions.appendChild(fb);
+            }
+            if (hasDl) {
+              const db = document.createElement('button');
+              db.type = 'button';
+              db.className = 'card-action-btn';
+              db.dataset.action = 'download';
+              db.dataset.url = item.downloadUrl || item.url;
+              db.dataset.name = item.name;
+              db.dataset.label = item.label;
+              db.dataset.shortcut = item.shortcutHtml ? '1' : '0';
+              db.textContent = item.downloadLabel || 'Download';
+              actions.appendChild(db);
+            }
+            card.appendChild(actions);
+          }
+
+          container.appendChild(card);
+        });
+      });
+
+      // Search filter (guarded since search bar was removed)
+      const searchInput = document.getElementById('portal-search');
+      const emptyState = document.getElementById('empty-state');
+      if (searchInput && emptyState) {
+        searchInput.addEventListener('input', () => {
+          const q = searchInput.value.trim().toLowerCase();
+          let totalVisible = 0;
+          document.querySelectorAll('.portal-section').forEach(section => {
+            let visible = 0;
+            section.querySelectorAll('.portal-card').forEach(card => {
+              const match = !q || card.dataset.search.includes(q);
+              card.classList.toggle('hidden', !match);
+              if (match) visible++;
+            });
+            section.classList.toggle('hidden', visible === 0);
+            totalVisible += visible;
+          });
+          emptyState.classList.toggle('hidden', totalVisible > 0);
+        });
+      }
+
+      // Clock
+      function updateClock() {
+        const now = new Date();
+        document.getElementById('live-time').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('live-date').textContent = now.toLocaleDateString();
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      // Export standalone HTML
+      document.getElementById('btn-download-html').addEventListener('click', () => {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const viewer = clone.querySelector('#viewer-shell');
+          if (viewer) viewer.classList.add('hidden');
+          const iframe = clone.querySelector('#portal-iframe');
+          if (iframe) iframe.removeAttribute('src');
+          const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'index.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded standalone index.html');
+        } catch (_) {
+          showToast('Download failed in this browser.');
+        }
+      });
+
+      // Viewer
+      const viewerShell = document.getElementById('viewer-shell');
+      const viewerBar = document.getElementById('viewer-bar');
+      const btnRestoreBar = document.getElementById('btn-restore-bar');
+      const viewerTitle = document.getElementById('viewer-title');
+      const portalIframe = document.getElementById('portal-iframe');
+      const viewerNotice = document.getElementById('viewer-notice');
+      const viewerNoticeText = document.getElementById('viewer-notice-text');
+      const iframeFallback = document.getElementById('iframe-fallback');
+      const fallbackTitle = document.getElementById('fallback-title');
+      const btnViewerFern = document.getElementById('btn-viewer-fern');
+
+      let currentUrl = '';
+      let currentName = '';
+      let currentCategory = '';
+      let fallbackTimer = null;
+
+      function launchFrame(name, url, category = '') {
+        currentUrl = url;
+        currentName = name;
+        currentCategory = category || currentCategory;
+        viewerTitle.textContent = name;
+        btnViewerFern.classList.remove('hidden');
+        fallbackTitle.textContent = `${name} can't load inside a frame`;
+        iframeFallback.classList.add('hidden');
+        viewerNotice.classList.add('hidden');
+        clearTimeout(fallbackTimer);
+
+        portalIframe.src = url;
+        viewerBar.classList.remove('collapsed');
+        btnRestoreBar.classList.add('hidden');
+        viewerShell.classList.remove('hidden');
+
+        fallbackTimer = setTimeout(() => {
+          if (!currentUrl) return;
+          viewerNoticeText.textContent = `${name} is taking a while to load or may block embedding.`;
+          viewerNotice.classList.remove('hidden');
+        }, 4500);
+      }
+
+      function closeViewer() {
+        clearTimeout(fallbackTimer);
+        viewerNotice.classList.add('hidden');
+        iframeFallback.classList.add('hidden');
+        viewerShell.classList.add('hidden');
+        portalIframe.src = 'about:blank';
+        currentUrl = '';
+        currentName = '';
+      }
+
+      portalIframe.addEventListener('load', () => {
+        if (!currentUrl) return;
+        clearTimeout(fallbackTimer);
+        viewerNotice.classList.add('hidden');
+      });
+
+      document.getElementById('hub-main').addEventListener('click', e => {
+        const actionBtn = e.target.closest('[data-action]');
+        if (actionBtn) {
+          e.stopPropagation();
+          const act = actionBtn.dataset.action;
+          const url = actionBtn.dataset.url;
+          const name = actionBtn.dataset.name;
+          if (act === 'fern') {
+            launchFrame(`${name} (Fern)`, buildFernUrl(url), actionBtn.dataset.category || 'fern');
+            showToast(`Opening ${name} via Fern...`);
+          } else if (act === 'download') {
+            if (actionBtn.dataset.shortcut === '1') {
+              downloadLauncherHtml({ name, url, label: actionBtn.dataset.label || url });
+            } else {
+              window.open(url, '_blank', 'noopener,noreferrer');
+              showToast(`Opening ${name} download target...`);
+            }
+          }
+          return;
+        }
+        const card = e.target.closest('.portal-card');
+        if (!card) return;
+        const mode = card.dataset.mode || 'auto';
+        if (mode === 'direct') {
+          window.open(card.dataset.url, '_blank', 'noopener,noreferrer');
+          showToast(`Opened ${card.dataset.name} in a new tab`);
+          return;
+        }
+        launchFrame(card.dataset.name, card.dataset.url, card.dataset.category || '');
+      });
+
+      btnViewerFern.addEventListener('click', () => {
+        if (!currentUrl) return;
+        launchFrame(`${currentName} (Fern)`, buildFernUrl(currentUrl), currentCategory || 'fern');
+        showToast('Switched viewer to Fern proxy');
+      });
+
+      document.getElementById('btn-back-hub').addEventListener('click', closeViewer);
+      document.getElementById('btn-fallback-back').addEventListener('click', closeViewer);
+      document.getElementById('btn-open-new-tab').addEventListener('click', () => currentUrl && window.open(currentUrl, '_blank', 'noopener,noreferrer'));
+      document.getElementById('btn-notice-open').addEventListener('click', () => currentUrl && window.open(currentUrl, '_blank', 'noopener,noreferrer'));
+      document.getElementById('btn-fallback-open').addEventListener('click', () => currentUrl && window.open(currentUrl, '_blank', 'noopener,noreferrer'));
+      document.getElementById('btn-try-frame').addEventListener('click', () => {
+        if (!currentUrl) return;
+        launchFrame(currentName || 'Portal', currentUrl, currentCategory);
+        showToast('Testing in frame...');
+      });
+
+      const retryFrame = () => {
+        if (!currentUrl) return;
+        const target = currentUrl;
+        iframeFallback.classList.add('hidden');
+        viewerNotice.classList.add('hidden');
+        clearTimeout(fallbackTimer);
+        portalIframe.src = 'about:blank';
+        setTimeout(() => launchFrame(currentName || 'Portal', target, currentCategory), 80);
+        showToast('Reloading in frame...');
+      };
+      document.getElementById('btn-retry').addEventListener('click', retryFrame);
+      document.getElementById('btn-notice-retry').addEventListener('click', retryFrame);
+
+      document.getElementById('btn-fullscreen').addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) await viewerShell.requestFullscreen();
+          else await document.exitFullscreen();
+        } catch (_) {
+          showToast('Fullscreen is unavailable here.');
+        }
+      });
+
+      document.getElementById('btn-collapse-bar').addEventListener('click', () => {
+        viewerBar.classList.add('collapsed');
+        btnRestoreBar.classList.remove('hidden');
+      });
+
+      btnRestoreBar.addEventListener('click', () => {
+        viewerBar.classList.remove('collapsed');
+        btnRestoreBar.classList.add('hidden');
+      });
+    })();
+  </script>
+</body>
+</html>
