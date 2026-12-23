@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS Browser</title>
+  <style>
+    /* =====================================================================
+     * 1. DESIGN TOKENS & RESET (Zero External Dependencies)
+     * ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-obsidian: #070b10;
+      --bg-slate: #0d141d;
+      --surface: rgba(16, 25, 36, 0.84);
+      --surface-elevated: rgba(23, 35, 50, 0.96);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(52, 211, 153, 0.35);
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --danger: #fb7185;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --radius-lg: 0.95rem;
+      --radius-md: 0.65rem;
+      --radius-sm: 0.45rem;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-obsidian);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+     * 2. BROWSER CHROME SHELL (Tab Bar, Nav Bar, Bookmarks Bar)
+     * ===================================================================== */
+    .browser-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+      background:
+        radial-gradient(ellipse 60% 35% at 15% 0%, rgba(16, 185, 129, 0.12), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 88% 0%, rgba(245, 158, 11, 0.09), transparent 70%),
+        var(--bg-obsidian);
+    }
+
+    /* Tab Strip */
+    .tab-strip-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.45rem 0.6rem 0;
+      background: #06090e;
+      border-bottom: 1px solid var(--border);
+      min-height: 42px;
+    }
+
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: var(--emerald-bright);
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .tab-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.25rem;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tab-strip::-webkit-scrollbar { display: none; }
+
+    .tab-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      min-width: 120px;
+      max-width: 220px;
+      height: 34px;
+      padding: 0 0.6rem;
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: rgba(16, 25, 36, 0.55);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+      user-select: none;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .tab-item.pinned {
+      min-width: 42px;
+      max-width: 42px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .tab-item:hover {
+      background: rgba(23, 35, 50, 0.85);
+      color: var(--text);
+    }
+
+    .tab-item.active {
+      background: var(--bg-slate);
+      color: #fff;
+      border-color: var(--border);
+      box-shadow: inset 0 2px 0 var(--emerald-bright);
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      flex-shrink: 0;
+    }
+
+    .tab-dot.loading {
+      background: var(--amber);
+      animation: pulse 0.9s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.35; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1.15); }
+    }
+
+    .tab-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+
+    .tab-close {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .tab-close:hover { background: rgba(251, 113, 133, 0.22); color: var(--danger); }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      height: 32px;
+      padding: 0 0.58rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .icon-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+    .icon-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .icon-btn.active {
+      background: var(--emerald-soft);
+      border-color: var(--border-strong);
+      color: var(--emerald-bright);
+    }
+    .icon-btn.amber-active {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+    .icon-btn.emerald {
+      background: linear-gradient(135deg, var(--emerald-bright), #059669);
+      border-color: transparent;
+      color: #03150e;
+    }
+
+    /* Navigation Bar */
+    .navbar {
+      display: flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.48rem 0.65rem;
+      background: var(--bg-slate);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: nowrap;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 0.28rem;
+      flex-shrink: 0;
+    }
+
+    .omnibox {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      height: 34px;
+      padding: 0 0.55rem 0 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #06090e;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    .omnibox:focus-within {
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18);
+    }
+
+    .security-badge {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--emerald-bright);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .security-badge.internal { color: #fde68a; }
+    .security-badge.plain { color: var(--muted); }
+
+    #address-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .omnibox-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 0.22rem;
+    }
+    .omnibox-btn:hover, .omnibox-btn.bookmarked { color: var(--amber); }
+
+    /* Bookmarks Bar */
+    .bookmarks-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.65rem;
+      background: rgba(9, 14, 21, 0.94);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .bookmarks-bar::-webkit-scrollbar { display: none; }
+
+    .bm-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.24rem 0.58rem;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .bm-chip:hover {
+      border-color: var(--border-strong);
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+    }
+
+    /* =====================================================================
+     * 3. VIEWPORT, INTERNAL PAGES & FRAME GUARD
+     * ===================================================================== */
+    .viewport {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 0%;
+      z-index: 25;
+      background: linear-gradient(90deg, var(--emerald-bright), var(--amber));
+      transition: width 0.25s ease, opacity 0.3s ease;
+    }
+
+    .web-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #070b10;
+    }
+
+    .internal-page {
+      height: 100%;
+      width: 100%;
+      overflow-y: auto;
+      padding: 1.75rem 1.5rem 3.5rem;
+    }
+
+    .internal-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6rem;
+    }
+
+    .ntp-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 1.35rem 1.5rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+
+    .ntp-brand {
+      font-size: 1.75rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: #fff;
+    }
+    .ntp-brand span { color: var(--emerald-bright); }
+
+    .ntp-clock {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .ntp-time { font-size: 1.45rem; font-weight: 800; color: var(--emerald-bright); }
+    .ntp-date { font-size: 0.78rem; color: var(--muted); }
+
+    .ntp-search-row {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .ntp-search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 0.8rem 1.1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-elevated);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+    .ntp-search-input:focus { border-color: var(--emerald-bright); }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #fff;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-label small { color: var(--muted); font-weight: 600; }
+
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 1rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .tile:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+
+    .tile-title { font-size: 0.92rem; font-weight: 800; color: #fff; }
+    .tile-sub { font-size: 0.73rem; color: var(--muted); }
+    .tile-actions { display: flex; flex-wrap: wrap; gap: 0.38rem; }
+
+    /* Frame Guard Overlay */
+    .frame-guard {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background:
+        radial-gradient(circle at 50% 25%, rgba(245, 158, 11, 0.14), transparent 55%),
+        rgba(7, 11, 16, 0.95);
+      backdrop-filter: blur(10px);
+    }
+
+    .guard-card {
+      width: 100%;
+      max-width: 560px;
+      padding: 1.75rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface-elevated);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 0.95rem;
+    }
+
+    .guard-tag {
+      display: inline-flex;
+      align-self: flex-start;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .guard-title { font-size: 1.2rem; font-weight: 900; color: #fff; }
+    .guard-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.55; }
+    .guard-url {
+      padding: 0.55rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: #06090e;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      color: var(--emerald-bright);
+      word-break: break-all;
+    }
+
+    .guard-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    .inspector-box {
+      padding: 0.85rem;
+      border-radius: var(--radius-sm);
+      background: #06090e;
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    /* =====================================================================
+     * 4. SLIDE-OVER DRAWERS & SETTINGS POPOVER
+     * ===================================================================== */
+    .popover {
+      position: fixed;
+      top: 84px;
+      right: 12px;
+      width: min(420px, calc(100vw - 24px));
+      z-index: 80;
+      padding: 1rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 7, 11, 0.65);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .drawer-panel {
+      width: min(460px, 100vw);
+      height: 100%;
+      background: var(--bg-slate);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.9rem 1.1rem;
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.9rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    .list-row-meta { min-width: 0; flex: 1; }
+    .list-row-title { font-size: 0.82rem; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .list-row-sub { font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .field-input, .field-select {
+      width: 100%;
+      padding: 0.55rem 0.72rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #06090e;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .field-input:focus, .field-select:focus { border-color: var(--emerald-bright); }
+
+    /* Mini-App Modal / Panel */
+    .mini-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      padding: 1.25rem;
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .calc-display {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-sm);
+      background: #06090e;
+      border: 1px solid var(--border);
+      text-align: right;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--emerald-bright);
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.45rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 200;
+      padding: 0.55rem 1.05rem;
+      border-radius: 999px;
+      background: #09151b;
+      border: 1px solid var(--emerald-bright);
+      color: #ecfdf5;
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <div class="browser-shell" id="browser-shell">
+    <!-- 1. Multi-Tab Strip -->
+    <div class="tab-strip-wrap">
+      <div class="brand-chip">NEXUS</div>
+      <div class="tab-strip" id="tab-strip" role="tablist" aria-label="Browser Tabs"></div>
+      <button type="button" class="icon-btn" id="btn-new-tab" title="New Tab">+</button>
+    </div>
+
+    <!-- 2. Navigation Bar -->
+    <div class="navbar">
+      <div class="nav-group">
+        <button type="button" class="icon-btn" id="btn-back" title="Back" disabled>&#8592;</button>
+        <button type="button" class="icon-btn" id="btn-forward" title="Forward" disabled>&#8594;</button>
+        <button type="button" class="icon-btn" id="btn-reload" title="Reload">&#8635;</button>
+        <button type="button" class="icon-btn" id="btn-home" title="Home (nexus://newtab)">Home</button>
+      </div>
+
+      <div class="omnibox">
+        <span class="security-badge internal" id="security-badge">NEXUS</span>
+        <input
+          type="text"
+          id="address-input"
+          placeholder="Search or enter URL (e.g. genizy-math.vercel.app, nexus://settings)"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="omnibox-btn" id="btn-bookmark-star" title="Bookmark Page">&#9734;</button>
+      </div>
+
+      <div class="nav-group">
+        <button type="button" class="icon-btn" id="btn-fern-toggle" title="Toggle Fern Proxy for next navigation">Fern: OFF</button>
+        <button type="button" class="icon-btn" id="btn-open-history" title="History">History</button>
+        <button type="button" class="icon-btn" id="btn-open-downloads" title="Downloads">Downloads</button>
+        <button type="button" class="icon-btn" id="btn-open-bookmarks" title="Bookmarks">Bookmarks</button>
+        <button type="button" class="icon-btn" id="btn-proxy-popover" title="Settings & Proxy">Settings</button>
+        <button type="button" class="icon-btn emerald" id="btn-export-html" title="Export Standalone HTML">Export HTML</button>
+      </div>
+    </div>
+
+    <!-- 3. Bookmarks Bar -->
+    <div class="bookmarks-bar" id="bookmarks-bar" aria-label="Bookmarks Bar"></div>
+
+    <!-- 4. Active Tab Viewport -->
+    <div class="viewport" id="viewport">
+      <div class="progress-bar" id="progress-bar"></div>
+      <div class="internal-page hidden" id="internal-page"></div>
+      <iframe
+        class="web-frame hidden"
+        id="web-frame"
+        title="Active Browser Tab"
+        allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+
+      <!-- Browser Frame Guard (X-Frame-Options / CSP / AI Direct) -->
+      <div class="frame-guard hidden" id="frame-guard" role="region" aria-label="Frame Guard">
+        <div class="guard-card">
+          <span class="guard-tag" id="guard-tag">FRAME GUARD</span>
+          <h2 class="guard-title" id="guard-title">External Site Protected Against Framing</h2>
+          <p class="guard-desc" id="guard-desc">
+            This destination either blocks iframe embedding via X-Frame-Options / CSP headers or works best in a full browser tab.
+          </p>
+          <div class="guard-url" id="guard-url"></div>
+          <div class="guard-actions">
+            <button type="button" class="icon-btn emerald" id="guard-open-tab">Open in New Tab</button>
+            <button type="button" class="icon-btn amber-active" id="guard-open-fern">Open via Fern Proxy</button>
+            <button type="button" class="icon-btn" id="guard-export-shortcut">Export ChromeOS .html Shortcut</button>
+            <button type="button" class="icon-btn" id="guard-inspect">Frame Inspector</button>
+            <button type="button" class="icon-btn" id="guard-back-ntp">Back to New Tab</button>
+          </div>
+          <div class="inspector-box hidden" id="guard-inspector"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings / Proxy Quick Popover -->
+  <div class="popover hidden" id="proxy-popover" role="dialog" aria-label="Proxy & Search Settings">
+    <div style="font-weight:800;font-size:0.88rem;">Quick Proxy &amp; Search Settings</div>
+    <label class="list-row-sub" for="pop-fern-prefix">Fern Proxy Prefix (supports <code>{url}</code> or append mode)</label>
+    <input type="url" class="field-input" id="pop-fern-prefix" placeholder="https://fern.example/service?url=" />
+    <label class="list-row-sub" for="pop-search-engine">Default Search Engine</label>
+    <select class="field-select" id="pop-search-engine">
+      <option value="ddg">DuckDuckGo</option>
+      <option value="google">Google</option>
+      <option value="wikipedia">Wikipedia</option>
+    </select>
+    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+      <button type="button" class="icon-btn emerald" id="pop-save-settings">Save</button>
+      <button type="button" class="icon-btn" id="pop-open-settings-page">Open nexus://settings</button>
+      <button type="button" class="icon-btn" id="pop-close">Close</button>
+    </div>
+  </div>
+
+  <!-- Slide-Over Drawer (History / Bookmarks / Downloads) -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop">
+    <aside class="drawer-panel" role="dialog" aria-label="Browser Drawer">
+      <div class="drawer-head">
+        <span id="drawer-title">Drawer</span>
+        <div style="display:flex;gap:0.35rem;">
+          <button type="button" class="icon-btn" id="drawer-clear">Clear</button>
+          <button type="button" class="icon-btn" id="drawer-close">Close</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ===================================================================
+       * STORAGE KEYS & CONSTANTS
+       * =================================================================== */
+      const KEYS = {
+        state: 'nexus_browser_state_v1',
+        bookmarks: 'nexus_browser_bookmarks_v1',
+        history: 'nexus_browser_history_v1',
+        downloads: 'nexus_browser_downloads_v1',
+        prefs: 'nexus_browser_prefs_v1',
+        notes: 'nexus_browser_notes_v1',
+        timer: 'nexus_browser_timer_sec_v1'
+      };
+
+      const BLOCKED_HOSTS = [
+        'chatgpt.com',
+        'gemini.google.com',
+        'claude.ai',
+        'www.perplexity.ai',
+        'perplexity.ai',
+        'github.com',
+        'www.youtube.com',
+        'youtube.com',
+        'rivo.st'
+      ];
+
+      const QUICK_SITES = [
+        { title: 'Genizy Math', url: 'https://genizy-math.vercel.app/', tag: 'GAME', embed: true },
+        { title: 'RIVO', url: 'https://rivo.st/', tag: 'MEDIA', embed: false },
+        { title: 'Minecraft Web', url: 'https://classic.minecraft.net/', tag: 'GAME', embed: true },
+        { title: 'gx-launcher', url: 'https://gx-launcher.vercel.app/', tag: 'PORTAL', embed: true },
+        { title: 'GitHub', url: 'https://github.com/', tag: 'DEV', embed: false },
+        { title: 'YouTube', url: 'https://www.youtube.com/', tag: 'VIDEO', embed: false }
+      ];
+
+      const AI_SITES = [
+        { title: 'Gemini', url: 'https://gemini.google.com/', sub: 'Google AI • Direct Tab' },
+        { title: 'ChatGPT', url: 'https://chatgpt.com/', sub: 'OpenAI • Direct Tab' },
+        { title: 'Claude', url: 'https://claude.ai/', sub: 'Anthropic • Direct Tab' },
+        { title: 'Perplexity', url: 'https://www.perplexity.ai/', sub: 'Research • Direct Tab' }
+      ];
+
+      const DEFAULT_BOOKMARKS = [
+        { title: 'Genizy Math', url: 'https://genizy-math.vercel.app/' },
+        { title: 'RIVO', url: 'https://rivo.st/' },
+        { title: 'Minecraft Web', url: 'https://classic.minecraft.net/' },
+        { title: 'gx-launcher', url: 'https://gx-launcher.vercel.app/' },
+        { title: 'GitHub', url: 'https://github.com/' },
+        { title: 'YouTube', url: 'https://www.youtube.com/' }
+      ];
+
+      /* ===================================================================
+       * SAFE STORAGE & UTILITIES
+       * =================================================================== */
+      function readJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed ?? fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function writeJson(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (_) {}
+      }
+
+      let toastTimer = null;
+      function toast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function isInternalUrl(url) {
+        return typeof url === 'string' && url.startsWith('nexus://');
+      }
+
+      function getHost(url) {
+        try {
+          return new URL(url).hostname.toLowerCase();
+        } catch (_) {
+          return '';
+        }
+      }
+
+      function isLikelyBlocked(url) {
+        const host = getHost(url);
+        return BLOCKED_HOSTS.some(h => host === h || host.endsWith('.' + h));
+      }
+
+      /* ===================================================================
+       * STATE INITIALIZATION
+       * =================================================================== */
+      let prefs = Object.assign(
+        { fernPrefix: '', searchEngine: 'ddg', fernForNextNav: false },
+        readJson(KEYS.prefs, {})
+      );
+      let bookmarks = readJson(KEYS.bookmarks, DEFAULT_BOOKMARKS);
+      let historyLog = readJson(KEYS.history, []);
+      let downloadsLog = readJson(KEYS.downloads, []);
+
+      function createTab(url = 'nexus://newtab', title = 'New Tab', pinned = false) {
+        return {
+          id: 'tab_' + Math.random().toString(36).slice(2, 9),
+          title,
+          url,
+          pinned: Boolean(pinned),
+          history: [url],
+          historyIndex: 0,
+          loading: false
+        };
+      }
+
+      let browserState = readJson(KEYS.state, null);
+      if (!browserState || !Array.isArray(browserState.tabs) || !browserState.tabs.length) {
+        const first = createTab('nexus://newtab', 'New Tab', false);
+        browserState = { tabs: [first], activeTabId: first.id };
+      }
+
+      function getActiveTab() {
+        return browserState.tabs.find(t => t.id === browserState.activeTabId) || browserState.tabs[0];
+      }
+
+      function persistAll() {
+        writeJson(KEYS.state, browserState);
+        writeJson(KEYS.bookmarks, bookmarks);
+        writeJson(KEYS.history, historyLog.slice(0, 120));
+        writeJson(KEYS.downloads, downloadsLog.slice(0, 60));
+        writeJson(KEYS.prefs, prefs);
+      }
+
+      /* ===================================================================
+       * NAVIGATION, SEARCH ROUTING & FERN PROXY
+       * =================================================================== */
+      function buildSearchUrl(query) {
+        const q = encodeURIComponent(query);
+        if (prefs.searchEngine === 'google') return `https://www.google.com/search?q=${q}`;
+        if (prefs.searchEngine === 'wikipedia') return `https://en.wikipedia.org/wiki/Special:Search?search=${q}`;
+        return `https://duckduckgo.com/?q=${q}`;
+      }
+
+      function normalizeInput(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) return 'nexus://newtab';
+        if (trimmed.startsWith('nexus://')) return trimmed;
+        if (/^https?:\/\//i.test(trimmed)) return trimmed;
+        if (/^[a-z0-9-]+(\.[a-z0-9-]+)+/i.test(trimmed) && !trimmed.includes(' ')) {
+          return 'https://' + trimmed;
+        }
+        return buildSearchUrl(trimmed);
+      }
+
+      function applyFernPrefix(url) {
+        const prefix = (prefs.fernPrefix || '').trim();
+        if (!prefix || isInternalUrl(url)) return url;
+        const enc = encodeURIComponent(url);
+        return prefix.includes('{url}') ? prefix.replace('{url}', enc) : prefix + enc;
+      }
+
+      function recordHistory(title, url) {
+        historyLog.unshift({ title: title || url, url, time: new Date().toLocaleTimeString() });
+        historyLog = historyLog.slice(0, 120);
+      }
+
+      function navigateTab(tabId, rawInput, opts = {}) {
+        const tab = browserState.tabs.find(t => t.id === tabId);
+        if (!tab) return;
+
+        let target = normalizeInput(rawInput);
+        if (opts.useFern || (prefs.fernForNextNav && !isInternalUrl(target))) {
+          target = applyFernPrefix(target);
+          prefs.fernForNextNav = false;
+          syncFernToggleButton();
+        }
+
+        if (!opts.skipHistory) {
+          tab.history = tab.history.slice(0, tab.historyIndex + 1);
+          tab.history.push(target);
+          tab.historyIndex = tab.history.length - 1;
+        }
+
+        tab.url = target;
+        tab.title = isInternalUrl(target) ? formatInternalTitle(target) : (getHost(target) || target);
+        browserState.activeTabId = tab.id;
+        recordHistory(tab.title, target);
+        persistAll();
+        renderChrome();
+        renderViewport();
+      }
+
+      function formatInternalTitle(url) {
+        if (url === 'nexus://newtab') return 'New Tab';
+        if (url === 'nexus://bookmarks') return 'Bookmarks';
+        if (url === 'nexus://history') return 'History';
+        if (url === 'nexus://downloads') return 'Downloads';
+        if (url === 'nexus://settings') return 'Settings';
+        return 'NEXUS';
+      }
+
+      /* ===================================================================
+       * CHROMEOS HTML REDIRECT SHORTCUT EXPORT
+       * =================================================================== */
+      function exportChromeOsShortcut(title, url) {
+        const slug = (title || 'shortcut').toLowerCase().replace(/[^a-z0-9-_]+/g, '-');
+        const safeUrl = escapeHtml(url);
+        const safeTitle = escapeHtml(title || url);
+        const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="0;url=${safeUrl}" />
+  <title>${safeTitle} — ChromeOS Shortcut</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070b10;color:#f1f5f9;font-family:system-ui,sans-serif}
+    .box{max-width:440px;padding:28px;border-radius:16px;background:#0d141d;border:1px solid rgba(52,211,153,.4);text-align:center}
+    a{display:inline-block;margin-top:14px;padding:10px 18px;border-radius:10px;background:#10b981;color:#03150e;font-weight:800;text-decoration:none}
+  </style>
+  <script>window.location.replace(${JSON.stringify(url)});<\/script>
+</head>
+<body>
+  <div class="box">
+    <h2>${safeTitle}</h2>
+    <p>Redirecting to ${safeTitle}...</p>
+    <a href="${safeUrl}" rel="noopener noreferrer">Open Now</a>
+  </div>
+</body>
+</html>`;
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = `${slug}-shortcut.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+
+        downloadsLog.unshift({
+          name: `${slug}-shortcut.html`,
+          url,
+          time: new Date().toLocaleTimeString()
+        });
+        persistAll();
+        toast(`Downloaded ${slug}-shortcut.html`);
+      }
+
+      /* ===================================================================
+       * RENDERING: TAB BAR, NAVBAR, BOOKMARKS BAR
+       * =================================================================== */
+      const tabStripEl = document.getElementById('tab-strip');
+      const addressInput = document.getElementById('address-input');
+      const securityBadge = document.getElementById('security-badge');
+      const starBtn = document.getElementById('btn-bookmark-star');
+      const bookmarksBar = document.getElementById('bookmarks-bar');
+
+      function syncFernToggleButton() {
+        const btn = document.getElementById('btn-fern-toggle');
+        if (!btn) return;
+        btn.textContent = prefs.fernForNextNav ? 'Fern: ON' : 'Fern: OFF';
+        btn.classList.toggle('amber-active', Boolean(prefs.fernForNextNav));
+      }
+
+      function renderChrome() {
+        const active = getActiveTab();
+        tabStripEl.textContent = '';
+
+        browserState.tabs.forEach(tab => {
+          const el = document.createElement('div');
+          el.className = 'tab-item' + (tab.id === active.id ? ' active' : '') + (tab.pinned ? ' pinned' : '');
+          el.dataset.tabId = tab.id;
+          el.setAttribute('role', 'tab');
+          el.title = `${tab.title} — ${tab.url}`;
+
+          const dot = document.createElement('span');
+          dot.className = 'tab-dot' + (tab.loading ? ' loading' : '');
+          el.appendChild(dot);
+
+          if (!tab.pinned) {
+            const title = document.createElement('span');
+            title.className = 'tab-title';
+            title.textContent = tab.title || 'New Tab';
+            el.appendChild(title);
+
+            const close = document.createElement('button');
+            close.type = 'button';
+            close.className = 'tab-close';
+            close.dataset.closeTab = tab.id;
+            close.title = 'Close Tab';
+            close.textContent = '×';
+            el.appendChild(close);
+          }
+
+          tabStripEl.appendChild(el);
+        });
+
+        // Nav controls
+        document.getElementById('btn-back').disabled = active.historyIndex <= 0;
+        document.getElementById('btn-forward').disabled = active.historyIndex >= active.history.length - 1;
+        addressInput.value = active.url;
+
+        if (isInternalUrl(active.url)) {
+          securityBadge.textContent = 'NEXUS';
+          securityBadge.className = 'security-badge internal';
+        } else if (active.url.startsWith('https://')) {
+          securityBadge.textContent = 'HTTPS';
+          securityBadge.className = 'security-badge';
+        } else {
+          securityBadge.textContent = 'HTTP';
+          securityBadge.className = 'security-badge plain';
+        }
+
+        const isBookmarked = bookmarks.some(b => b.url === active.url);
+        starBtn.classList.toggle('bookmarked', isBookmarked);
+        starBtn.innerHTML = isBookmarked ? '&#9733;' : '&#9734;';
+
+        syncFernToggleButton();
+        renderBookmarksBar();
+      }
+
+      function renderBookmarksBar() {
+        bookmarksBar.textContent = '';
+        bookmarks.forEach((bm, idx) => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'bm-chip';
+          chip.dataset.bmUrl = bm.url;
+          chip.title = `${bm.title} (${bm.url}) — Right-click to remove`;
+          chip.dataset.bmIndex = String(idx);
+          chip.textContent = bm.title;
+          bookmarksBar.appendChild(chip);
+        });
+      }
+
+      /* ===================================================================
+       * RENDERING: VIEWPORT, INTERNAL PAGES & FRAME GUARD
+       * =================================================================== */
+      const internalPage = document.getElementById('internal-page');
+      const webFrame = document.getElementById('web-frame');
+      const frameGuard = document.getElementById('frame-guard');
+      const progressBar = document.getElementById('progress-bar');
+
+      let loadTimer = null;
+
+      function setProgress(pct, active) {
+        progressBar.style.opacity = active ? '1' : '0';
+        progressBar.style.width = `${pct}%`;
+      }
+
+      function showFrameGuard(url, reasonText, tagText = 'FRAME GUARD') {
+        document.getElementById('guard-tag').textContent = tagText;
+        document.getElementById('guard-title').textContent =
+          tagText === 'AI DIRECT'
+            ? 'AI / LLM Apps Work Best in a Full Tab'
+            : 'External Site Blocks Frame Embedding';
+        document.getElementById('guard-desc').textContent = reasonText;
+        document.getElementById('guard-url').textContent = url;
+        document.getElementById('guard-inspector').classList.add('hidden');
+        frameGuard.classList.remove('hidden');
+      }
+
+      function renderViewport() {
+        const tab = getActiveTab();
+        clearTimeout(loadTimer);
+        frameGuard.classList.add('hidden');
+
+        if (isInternalUrl(tab.url)) {
+          webFrame.classList.add('hidden');
+          webFrame.src = 'about:blank';
+          internalPage.classList.remove('hidden');
+          setProgress(100, false);
+          renderInternalPage(tab.url);
+          return;
+        }
+
+        internalPage.classList.add('hidden');
+        webFrame.classList.remove('hidden');
+
+        const host = getHost(tab.url);
+        const isAi = AI_SITES.some(s => getHost(s.url) === host);
+
+        if (isAi) {
+          showFrameGuard(
+            tab.url,
+            'Hosted AI assistants refuse iframe embedding and require top-level cookies/auth. Launch directly in a new tab or route through Fern.',
+            'AI DIRECT'
+          );
+          setProgress(100, false);
+          return;
+        }
+
+        tab.loading = true;
+        setProgress(35, true);
+        webFrame.src = tab.url;
+
+        loadTimer = setTimeout(() => {
+          tab.loading = false;
+          setProgress(100, false);
+          if (isLikelyBlocked(tab.url)) {
+            showFrameGuard(
+              tab.url,
+              'This host typically sends X-Frame-Options or CSP frame-ancestors headers that block iframes.',
+              'FRAME GUARD'
+            );
+          }
+          renderChrome();
+        }, 2600);
+      }
+
+      webFrame.addEventListener('load', () => {
+        const tab = getActiveTab();
+        clearTimeout(loadTimer);
+        tab.loading = false;
+        setProgress(100, false);
+        renderChrome();
+      });
+
+      function renderInternalPage(url) {
+        internalPage.textContent = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'internal-wrap';
+
+        if (url === 'nexus://settings') {
+          const card = document.createElement('div');
+          card.className = 'mini-wrap';
+          card.innerHTML = `<h2 style="font-size:1.25rem;font-weight:900;">NEXUS Browser Settings</h2>`;
+
+          const lbl1 = document.createElement('label');
+          lbl1.className = 'list-row-sub';
+          lbl1.textContent = 'Fern Proxy Prefix (supports {url} placeholder or append)';
+          const inp = document.createElement('input');
+          inp.className = 'field-input';
+          inp.value = prefs.fernPrefix || '';
+          inp.placeholder = 'https://fern.example/service?url=';
+
+          const lbl2 = document.createElement('label');
+          lbl2.className = 'list-row-sub';
+          lbl2.textContent = 'Default Search Engine';
+          const sel = document.createElement('select');
+          sel.className = 'field-select';
+          [['ddg', 'DuckDuckGo'], ['google', 'Google'], ['wikipedia', 'Wikipedia']].forEach(([v, t]) => {
+            const o = document.createElement('option');
+            o.value = v;
+            o.textContent = t;
+            if (prefs.searchEngine === v) o.selected = true;
+            sel.appendChild(o);
+          });
+
+          const row = document.createElement('div');
+          row.className = 'tile-actions';
+          const saveBtn = document.createElement('button');
+          saveBtn.type = 'button';
+          saveBtn.className = 'icon-btn emerald';
+          saveBtn.textContent = 'Save Settings';
+          saveBtn.addEventListener('click', () => {
+            prefs.fernPrefix = inp.value.trim();
+            prefs.searchEngine = sel.value;
+            persistAll();
+            toast('Saved NEXUS settings');
+          });
+
+          const clearBtn = document.createElement('button');
+          clearBtn.type = 'button';
+          clearBtn.className = 'icon-btn';
+          clearBtn.textContent = 'Clear History & Downloads';
+          clearBtn.addEventListener('click', () => {
+            historyLog = [];
+            downloadsLog = [];
+            persistAll();
+            toast('Cleared history & downloads');
+          });
+
+          row.append(saveBtn, clearBtn);
+          card.append(lbl1, inp, lbl2, sel, row);
+          wrap.appendChild(card);
+          internalPage.appendChild(wrap);
+          return;
+        }
+
+        if (url === 'nexus://bookmarks' || url === 'nexus://history' || url === 'nexus://downloads') {
+          const card = document.createElement('div');
+          card.className = 'mini-wrap';
+          const mode = url.replace('nexus://', '');
+          card.innerHTML = `<h2 style="font-size:1.25rem;font-weight:900;text-transform:capitalize;">${escapeHtml(mode)}</h2>`;
+          const source = mode === 'bookmarks' ? bookmarks : mode === 'history' ? historyLog : downloadsLog;
+          if (!source.length) {
+            const empty = document.createElement('div');
+            empty.className = 'list-row-sub';
+            empty.textContent = `No ${mode} entries yet.`;
+            card.appendChild(empty);
+          } else {
+            source.forEach(item => {
+              const r = document.createElement('div');
+              r.className = 'list-row';
+              r.innerHTML = `<div class="list-row-meta"><div class="list-row-title">${escapeHtml(item.name || item.title || item.url)}</div><div class="list-row-sub">${escapeHtml(item.url)}</div></div>`;
+              const b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'icon-btn emerald';
+              b.textContent = 'Open';
+              b.addEventListener('click', () => navigateTab(getActiveTab().id, item.url));
+              r.appendChild(b);
+              card.appendChild(r);
+            });
+          }
+          wrap.appendChild(card);
+          internalPage.appendChild(wrap);
+          return;
+        }
+
+        // Default: nexus://newtab
+        const now = new Date();
+        const hero = document.createElement('div');
+        hero.className = 'ntp-hero';
+        hero.innerHTML = `
+          <div>
+            <div class="ntp-brand">NEXUS <span>BROWSER</span></div>
+            <div class="list-row-sub">Multi-tab workspace • Frame Guard • ChromeOS HTML redirect shortcuts</div>
+          </div>
+          <div class="ntp-clock">
+            <div class="ntp-time" id="ntp-live-time">${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+            <div class="ntp-date">${now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</div>
+          </div>
+        `;
+        wrap.appendChild(hero);
+
+        const searchRow = document.createElement('div');
+        searchRow.className = 'ntp-search-row';
+        const sInp = document.createElement('input');
+        sInp.className = 'ntp-search-input';
+        sInp.placeholder = 'Search the web or enter a URL...';
+        const sBtn = document.createElement('button');
+        sBtn.type = 'button';
+        sBtn.className = 'icon-btn emerald';
+        sBtn.style.height = '44px';
+        sBtn.style.padding = '0 1.2rem';
+        sBtn.textContent = 'Go';
+        const doSearch = () => navigateTab(getActiveTab().id, sInp.value);
+        sBtn.addEventListener('click', doSearch);
+        sInp.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+        searchRow.append(sInp, sBtn);
+        wrap.appendChild(searchRow);
+
+        // Quick Launch Sites
+        const qLabel = document.createElement('div');
+        qLabel.className = 'section-label';
+        qLabel.innerHTML = '<span>Quick Launch Portals</span><small>Embed or export ChromeOS .html shortcut</small>';
+        wrap.appendChild(qLabel);
+
+        const qGrid = document.createElement('div');
+        qGrid.className = 'tile-grid';
+        QUICK_SITES.forEach(site => {
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.innerHTML = `<div class="tile-title">${escapeHtml(site.title)}</div><div class="tile-sub">${escapeHtml(site.url)}</div>`;
+          const acts = document.createElement('div');
+          acts.className = 'tile-actions';
+
+          const openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'icon-btn emerald';
+          openBtn.textContent = site.embed ? 'Open Tab' : 'New Tab';
+          openBtn.addEventListener('click', () => {
+            if (site.embed) navigateTab(getActiveTab().id, site.url);
+            else window.open(site.url, '_blank', 'noopener,noreferrer');
+          });
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'icon-btn';
+          dlBtn.textContent = '.html Shortcut';
+          dlBtn.addEventListener('click', () => exportChromeOsShortcut(site.title, site.url));
+
+          acts.append(openBtn, dlBtn);
+          tile.appendChild(acts);
+          qGrid.appendChild(tile);
+        });
+        wrap.appendChild(qGrid);
+
+        // AI & LLMs
+        const aiLabel = document.createElement('div');
+        aiLabel.className = 'section-label';
+        aiLabel.innerHTML = '<span>AI &amp; LLMs</span><small>Direct tab launch + optional Fern proxy</small>';
+        wrap.appendChild(aiLabel);
+
+        const aiGrid = document.createElement('div');
+        aiGrid.className = 'tile-grid';
+        AI_SITES.forEach(ai => {
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.innerHTML = `<div class="tile-title">${escapeHtml(ai.title)}</div><div class="tile-sub">${escapeHtml(ai.sub)}</div>`;
+          const acts = document.createElement('div');
+          acts.className = 'tile-actions';
+
+          const tabBtn = document.createElement('button');
+          tabBtn.type = 'button';
+          tabBtn.className = 'icon-btn emerald';
+          tabBtn.textContent = 'New Tab';
+          tabBtn.addEventListener('click', () => window.open(ai.url, '_blank', 'noopener,noreferrer'));
+
+          const fernBtn = document.createElement('button');
+          fernBtn.type = 'button';
+          fernBtn.className = 'icon-btn amber-active';
+          fernBtn.textContent = 'Fern';
+          fernBtn.addEventListener('click', () => {
+            if (!prefs.fernPrefix) {
+              toast('Set a Fern proxy prefix in Settings first');
+              return;
+            }
+            window.open(applyFernPrefix(ai.url), '_blank', 'noopener,noreferrer');
+          });
+
+          acts.append(tabBtn, fernBtn);
+          tile.appendChild(acts);
+          aiGrid.appendChild(tile);
+        });
+        wrap.appendChild(aiGrid);
+
+        // Offline Mini-Apps
+        const offLabel = document.createElement('div');
+        offLabel.className = 'section-label';
+        offLabel.innerHTML = '<span>Offline Local Mini-Apps</span><small>Saved in localStorage</small>';
+        wrap.appendChild(offLabel);
+
+        const offGrid = document.createElement('div');
+        offGrid.className = 'tile-grid';
+
+        // Notes tile
+        const notesTile = document.createElement('div');
+        notesTile.className = 'tile';
+        notesTile.innerHTML = '<div class="tile-title">Scratchpad Notes</div>';
+        const nArea = document.createElement('textarea');
+        nArea.className = 'field-input';
+        nArea.rows = 4;
+        nArea.placeholder = 'Quick notes...';
+        try { nArea.value = localStorage.getItem(KEYS.notes) || ''; } catch (_) {}
+        nArea.addEventListener('input', () => {
+          try { localStorage.setItem(KEYS.notes, nArea.value); } catch (_) {}
+        });
+        notesTile.appendChild(nArea);
+        offGrid.appendChild(notesTile);
+
+        // Timer tile
+        const timerTile = document.createElement('div');
+        timerTile.className = 'tile';
+        let sec = Number(localStorage.getItem(KEYS.timer) || 1500) || 1500;
+        const tReadout = document.createElement('div');
+        tReadout.style.cssText = 'font-size:1.6rem;font-weight:900;color:var(--amber);font-variant-numeric:tabular-nums;';
+        const paintT = () => {
+          tReadout.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+        };
+        paintT();
+        let tIv = null;
+        const tStart = document.createElement('button');
+        tStart.type = 'button';
+        tStart.className = 'icon-btn emerald';
+        tStart.textContent = 'Start';
+        tStart.addEventListener('click', () => {
+          if (tIv) { clearInterval(tIv); tIv = null; tStart.textContent = 'Start'; return; }
+          tStart.textContent = 'Pause';
+          tIv = setInterval(() => {
+            if (sec > 0) { sec--; paintT(); }
+            else { clearInterval(tIv); tIv = null; tStart.textContent = 'Start'; toast('Timer complete'); }
+          }, 1000);
+        });
+        timerTile.innerHTML = '<div class="tile-title">Focus Timer</div>';
+        timerTile.append(tReadout, tStart);
+        offGrid.appendChild(timerTile);
+
+        // Calculator tile
+        const calcTile = document.createElement('div');
+        calcTile.className = 'tile';
+        calcTile.innerHTML = '<div class="tile-title">Calculator</div>';
+        const cDisp = document.createElement('div');
+        cDisp.className = 'calc-display';
+        cDisp.textContent = '0';
+        let expr = '';
+        const cGrid = document.createElement('div');
+        cGrid.className = 'calc-grid';
+        ['7','8','9','/','4','5','6','*','1','2','3','-','C','0','=','+'].forEach(k => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'icon-btn';
+          b.textContent = k;
+          b.addEventListener('click', () => {
+            if (k === 'C') { expr = ''; cDisp.textContent = '0'; return; }
+            if (k === '=') {
+              if (!/^[0-9+\-*/.() ]+$/.test(expr)) { cDisp.textContent = 'ERR'; expr = ''; return; }
+              try {
+                const v = Function(`"use strict";return (${expr})`)();
+                cDisp.textContent = Number.isFinite(v) ? String(v) : 'ERR';
+                expr = Number.isFinite(v) ? String(v) : '';
+              } catch (_) { cDisp.textContent = 'ERR'; expr = ''; }
+              return;
+            }
+            expr += k;
+            cDisp.textContent = expr;
+          });
+          cGrid.appendChild(b);
+        });
+        calcTile.append(cDisp, cGrid);
+        offGrid.appendChild(calcTile);
+
+        wrap.appendChild(offGrid);
+        internalPage.appendChild(wrap);
+      }
+
+      /* ===================================================================
+       * DRAWERS (History, Bookmarks, Downloads) & POPOVER
+       * =================================================================== */
+      const drawerBackdrop = document.getElementById('drawer-backdrop');
+      const drawerTitle = document.getElementById('drawer-title');
+      const drawerBody = document.getElementById('drawer-body');
+      let activeDrawerMode = '';
+
+      function openDrawer(mode) {
+        activeDrawerMode = mode;
+        drawerTitle.textContent = mode.charAt(0).toUpperCase() + mode.slice(1);
+        drawerBody.textContent = '';
+
+        const list = mode === 'history' ? historyLog : mode === 'bookmarks' ? bookmarks : downloadsLog;
+        if (!list.length) {
+          const empty = document.createElement('div');
+          empty.className = 'list-row-sub';
+          empty.textContent = `No ${mode} items yet.`;
+          drawerBody.appendChild(empty);
+        } else {
+          list.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.className = 'list-row';
+            row.innerHTML = `
+              <div class="list-row-meta">
+                <div class="list-row-title">${escapeHtml(item.name || item.title || item.url)}</div>
+                <div class="list-row-sub">${escapeHtml(item.url)}</div>
+              </div>
+            `;
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'icon-btn emerald';
+            openBtn.textContent = 'Open';
+            openBtn.addEventListener('click', () => {
+              drawerBackdrop.classList.add('hidden');
+              navigateTab(getActiveTab().id, item.url);
+            });
+            row.appendChild(openBtn);
+
+            if (mode === 'bookmarks') {
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.className = 'icon-btn';
+              delBtn.textContent = '×';
+              delBtn.addEventListener('click', () => {
+                bookmarks.splice(idx, 1);
+                persistAll();
+                renderChrome();
+                openDrawer('bookmarks');
+              });
+              row.appendChild(delBtn);
+            }
+            drawerBody.appendChild(row);
+          });
+        }
+        drawerBackdrop.classList.remove('hidden');
+      }
+
+      document.getElementById('drawer-close').addEventListener('click', () => drawerBackdrop.classList.add('hidden'));
+      document.getElementById('drawer-clear').addEventListener('click', () => {
+        if (activeDrawerMode === 'history') historyLog = [];
+        if (activeDrawerMode === 'bookmarks') bookmarks = [];
+        if (activeDrawerMode === 'downloads') downloadsLog = [];
+        persistAll();
+        renderChrome();
+        openDrawer(activeDrawerMode);
+      });
+
+      const popover = document.getElementById('proxy-popover');
+      document.getElementById('btn-proxy-popover').addEventListener('click', () => {
+        document.getElementById('pop-fern-prefix').value = prefs.fernPrefix || '';
+        document.getElementById('pop-search-engine').value = prefs.searchEngine || 'ddg';
+        popover.classList.toggle('hidden');
+      });
+      document.getElementById('pop-close').addEventListener('click', () => popover.classList.add('hidden'));
+      document.getElementById('pop-save-settings').addEventListener('click', () => {
+        prefs.fernPrefix = document.getElementById('pop-fern-prefix').value.trim();
+        prefs.searchEngine = document.getElementById('pop-search-engine').value;
+        persistAll();
+        popover.classList.add('hidden');
+        toast('Saved proxy & search settings');
+      });
+      document.getElementById('pop-open-settings-page').addEventListener('click', () => {
+        popover.classList.add('hidden');
+        navigateTab(getActiveTab().id, 'nexus://settings');
+      });
+
+      /* ===================================================================
+       * EVENT DELEGATION & CONTROLS
+       * =================================================================== */
+      tabStripEl.addEventListener('click', e => {
+        const closeBtn = e.target.closest('[data-close-tab]');
+        if (closeBtn) {
+          e.stopPropagation();
+          const id = closeBtn.dataset.closeTab;
+          if (browserState.tabs.length === 1) {
+            navigateTab(id, 'nexus://newtab');
+            return;
+          }
+          const idx = browserState.tabs.findIndex(t => t.id === id);
+          browserState.tabs.splice(idx, 1);
+          if (browserState.activeTabId === id) {
+            browserState.activeTabId = browserState.tabs[Math.max(0, idx - 1)].id;
+          }
+          persistAll();
+          renderChrome();
+          renderViewport();
+          return;
+        }
+        const tabEl = e.target.closest('[data-tab-id]');
+        if (tabEl) {
+          browserState.activeTabId = tabEl.dataset.tabId;
+          persistAll();
+          renderChrome();
+          renderViewport();
+        }
+      });
+
+      tabStripEl.addEventListener('auxclick', e => {
+        if (e.button !== 1) return;
+        const tabEl = e.target.closest('[data-tab-id]');
+        if (!tabEl) return;
+        const id = tabEl.dataset.tabId;
+        const tab = browserState.tabs.find(t => t.id === id);
+        if (!tab) return;
+        tab.pinned = !tab.pinned;
+        persistAll();
+        renderChrome();
+      });
+
+      bookmarksBar.addEventListener('click', e => {
+        const chip = e.target.closest('[data-bm-url]');
+        if (chip) navigateTab(getActiveTab().id, chip.dataset.bmUrl);
+      });
+
+      bookmarksBar.addEventListener('contextmenu', e => {
+        const chip = e.target.closest('[data-bm-index]');
+        if (!chip) return;
+        e.preventDefault();
+        const idx = Number(chip.dataset.bmIndex);
+        bookmarks.splice(idx, 1);
+        persistAll();
+        renderChrome();
+        toast('Removed bookmark');
+      });
+
+      document.getElementById('btn-new-tab').addEventListener('click', () => {
+        const t = createTab('nexus://newtab', 'New Tab', false);
+        browserState.tabs.push(t);
+        browserState.activeTabId = t.id;
+        persistAll();
+        renderChrome();
+        renderViewport();
+      });
+
+      document.getElementById('btn-back').addEventListener('click', () => {
+        const t = getActiveTab();
+        if (t.historyIndex > 0) {
+          t.historyIndex--;
+          navigateTab(t.id, t.history[t.historyIndex], { skipHistory: true });
+        }
+      });
+
+      document.getElementById('btn-forward').addEventListener('click', () => {
+        const t = getActiveTab();
+        if (t.historyIndex < t.history.length - 1) {
+          t.historyIndex++;
+          navigateTab(t.id, t.history[t.historyIndex], { skipHistory: true });
+        }
+      });
+
+      document.getElementById('btn-reload').addEventListener('click', () => {
+        const t = getActiveTab();
+        navigateTab(t.id, t.url, { skipHistory: true });
+        toast('Reloaded');
+      });
+
+      document.getElementById('btn-home').addEventListener('click', () => {
+        navigateTab(getActiveTab().id, 'nexus://newtab');
+      });
+
+      addressInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') navigateTab(getActiveTab().id, addressInput.value);
+      });
+
+      starBtn.addEventListener('click', () => {
+        const t = getActiveTab();
+        const existing = bookmarks.findIndex(b => b.url === t.url);
+        if (existing >= 0) {
+          bookmarks.splice(existing, 1);
+          toast('Removed bookmark');
+        } else {
+          bookmarks.unshift({ title: t.title || t.url, url: t.url });
+          toast('Bookmarked page');
+        }
+        persistAll();
+        renderChrome();
+      });
+
+      document.getElementById('btn-fern-toggle').addEventListener('click', () => {
+        prefs.fernForNextNav = !prefs.fernForNextNav;
+        persistAll();
+        syncFernToggleButton();
+        toast(prefs.fernForNextNav ? 'Fern proxy armed for next navigation' : 'Fern proxy off');
+      });
+
+      document.getElementById('btn-open-history').addEventListener('click', () => openDrawer('history'));
+      document.getElementById('btn-open-bookmarks').addEventListener('click', () => openDrawer('bookmarks'));
+      document.getElementById('btn-open-downloads').addEventListener('click', () => openDrawer('downloads'));
+
+      // Frame Guard actions
+      document.getElementById('guard-open-tab').addEventListener('click', () => {
+        const url = document.getElementById('guard-url').textContent;
+        if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      });
+
+      document.getElementById('guard-open-fern').addEventListener('click', () => {
+        const url = document.getElementById('guard-url').textContent;
+        if (!prefs.fernPrefix) {
+          toast('Set a Fern proxy prefix in Settings first');
+          return;
+        }
+        window.open(applyFernPrefix(url), '_blank', 'noopener,noreferrer');
+      });
+
+      document.getElementById('guard-export-shortcut').addEventListener('click', () => {
+        const url = document.getElementById('guard-url').textContent;
+        const t = getActiveTab();
+        exportChromeOsShortcut(t.title || 'shortcut', url);
+      });
+
+      document.getElementById('guard-inspect').addEventListener('click', () => {
+        const box = document.getElementById('guard-inspector');
+        const url = document.getElementById('guard-url').textContent;
+        box.textContent =
+          `Host: ${getHost(url) || 'unknown'}\n` +
+          `Likely Framing Block: ${isLikelyBlocked(url) ? 'YES (X-Frame-Options / CSP)' : 'INDETERMINATE'}\n` +
+          `Fern Configured: ${prefs.fernPrefix ? 'YES' : 'NO'}\n` +
+          `Recommendation: Use New Tab or ChromeOS .html redirect shortcut.`;
+        box.classList.toggle('hidden');
+      });
+
+      document.getElementById('guard-back-ntp').addEventListener('click', () => {
+        navigateTab(getActiveTab().id, 'nexus://newtab');
+      });
+
+      // Export Standalone HTML
+      document.getElementById('btn-export-html').addEventListener('click', () => {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          const frame = clone.querySelector('#web-frame');
+          if (frame) frame.removeAttribute('src');
+          const guard = clone.querySelector('#frame-guard');
+          if (guard) guard.classList.add('hidden');
+          const html = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          const href = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = href;
+          a.download = 'nexus-browser.html';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(href), 1000);
+          toast('Exported nexus-browser.html');
+        } catch (_) {
+          toast('Export failed');
+        }
+      });
+
+      // Boot
+      renderChrome();
+      renderViewport();
+    })();
+  </script>
+</body>
+</html>
